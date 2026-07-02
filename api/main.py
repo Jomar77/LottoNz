@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.__version__ import __version__
 from api.config import CORS_ORIGINS
 from api.deps import get_data
 from api.routers import strategies, strategies_weighted, weighted
@@ -49,7 +50,7 @@ _TAGS: list[dict] = [
 app = FastAPI(
     title="LottoNZ Prediction API",
     description=_DESCRIPTION,
-    version="1.0.0",
+    version=__version__,
     lifespan=lifespan,
     openapi_tags=_TAGS,
     docs_url="/docs",
@@ -73,4 +74,4 @@ app.include_router(strategies_weighted.router)
 def health() -> dict:
     """Returns `ok` and the number of historical draws currently loaded in memory."""
     df, _ = get_data()
-    return {"status": "ok", "draws_loaded": len(df)}
+    return {"status": "ok", "version": __version__, "draws_loaded": len(df)}
