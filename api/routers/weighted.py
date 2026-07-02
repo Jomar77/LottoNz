@@ -1,7 +1,8 @@
 """GET /predict/weighted router."""
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 
+from api.limiter import limiter
 from api.schemas import LeanType, SpreadType, WeightedResponse
 from api.services.weighted_service import generate_weighted
 
@@ -26,7 +27,10 @@ Omit `seed` for a fresh random result each call. Pass the same `seed` to reprodu
 an earlier result exactly.
 """,
 )
+@limiter.limit("30/minute")
 def predict_weighted(
+    request: Request,
+    response: Response,
     count: int = Query(1, ge=1, le=20, description="Number of tickets to generate (1–20)"),
     lean: LeanType = Query(LeanType.middle, description="`left` = favour 1–20, `right` = favour 21–40, `middle` = no bias"),
     spread: SpreadType = Query(SpreadType.mixed, description="`tight` = max−min ≤ 20, `wide` = max−min ≥ 20, `mixed` = no constraint"),

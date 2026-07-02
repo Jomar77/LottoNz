@@ -276,7 +276,7 @@ runs alone, last.
 > Future work. Implement after the prediction engine and frontend are stable. These items harden the
 > FastAPI backend against cross-origin abuse and runaway traffic before any public deployment.
 
-- [ ] **H1 — CORS: restrict allowed origins via `CORSMiddleware`**
+- [x] **H1 — CORS: restrict allowed origins via `CORSMiddleware`**
   - Acceptance criteria:
     - Requests from `http://localhost:5173` (dev) and the configured production domain receive correct
       `Access-Control-Allow-Origin` headers.
@@ -307,7 +307,7 @@ runs alone, last.
         `Access-Control-Request-Method: GET` → 200 with CORS headers.
     - Use `httpx.AsyncClient(app=app, base_url="http://test")` (already used in existing API tests).
 
-- [ ] **H2 — Rate limiting: 30 req/min per IP on prediction endpoints**
+- [x] **H2 — Rate limiting: 30 req/min per IP on prediction endpoints**
   - Acceptance criteria:
     - `GET /predict/weighted` and `GET /predict/strategies` return `HTTP 429` with a `Retry-After`
       header when a single IP exceeds 30 requests within 60 seconds.
@@ -350,7 +350,7 @@ runs alone, last.
     - Note: in tests, reset the limiter between test functions using `limiter.reset()` or a fresh app
       instance to avoid cross-test contamination.
 
-- [ ] **H3 — Health endpoint: structured response, exempt from rate limiting**
+- [x] **H3 — Health endpoint: structured response, exempt from rate limiting**
   - Acceptance criteria:
     - `GET /health` always returns `HTTP 200` with body `{"status": "ok", "version": "<semver>"}`.
     - The version string is read from a single source of truth (e.g. `api/__version__.py` or

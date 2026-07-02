@@ -1,7 +1,8 @@
 """GET /predict/strategies router."""
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 
+from api.limiter import limiter
 from api.schemas import LeanType, SpreadType, StrategiesResponse
 from api.services.strategies_service import generate_strategies
 
@@ -33,7 +34,10 @@ Omit `seed` for a fresh result each call (output will differ from the static
 `predictions.json`).
 """,
 )
+@limiter.limit("30/minute")
 def predict_strategies(
+    request: Request,
+    response: Response,
     lean: LeanType = Query(LeanType.middle, description="Overrides the `lean_bias` strategy direction: `left` (1–20), `right` (21–40), `middle` = auto-detect from data"),
     spread: SpreadType = Query(SpreadType.mixed, description="Advisory preference stored in `applied_filters` — does not filter strategy outputs"),
     consecutive: bool = Query(False, description="Advisory preference stored in `applied_filters` — does not filter strategy outputs"),

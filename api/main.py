@@ -4,10 +4,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from api.__version__ import __version__
 from api.config import CORS_ORIGINS
 from api.deps import get_data
+from api.limiter import limiter
 from api.routers import strategies, strategies_weighted, weighted
 
 
@@ -64,6 +67,9 @@ app.add_middleware(
     allow_headers=["*"],
     allow_credentials=False,
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.include_router(weighted.router)
 app.include_router(strategies.router)

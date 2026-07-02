@@ -112,3 +112,73 @@ The exec-explorer identified an ordering bug in D3:
   commit), which contradicts D2's "dedicated orchestrator, NOT buried in the
   converter" preference.
 - **Needs a human/lead decision** before D3 can be implemented.
+
+---
+
+## Backend Hardening (H1–H3)
+
+### New dependency — `slowapi`
+Adding `slowapi>=0.1.9` to `api/requirements.txt` for H2 (rate limiting), per
+PLAN.md's implementation notes. Not previously a project dependency. Uses the
+default in-memory `MemoryStorage` backend (via the `limits` package, installed
+transitively) — per-process counters only. Documented limitation: this does
+**not** share state across multiple uvicorn workers or horizontal replicas: a
+client could get up to N× the configured limit if traffic is spread across N
+processes/instances. No deploy target/proxy config exists yet in this repo, so
+Redis-backed storage is deferred until a real multi-worker deployment is
+decided. See `api/limiter.py` docstring.
+
+### [Lead] H3 — /health version (done)
+- Added `api/__version__.py` as the single source of truth (`__version__ = "1.0.0"`).
+- `api/main.py` now imports it for both `FastAPI(version=...)` and the `/health`
+  response, alongside the existing `draws_loaded` field (kept for backward
+  compatibility with the diagnostic, not part of H3's literal acceptance
+  criteria but a superset of it).
+- `api/tests/test_health.py`: status, semver-shaped version, version matches
+  `__version__`, draws_loaded still present.
+
+### [Lead] H1 — CORS (done, test-only)
+- `CORSMiddleware` was already wired up in `api/main.py` (added in an earlier,
+  unrelated commit) — `allow_methods=["GET"]`, origins from `CORS_ORIGINS` env
+  var (`api/config.py`), `allow_credentials=False`.
+- **Deviation from PLAN.md:** kept the existing `CORS_ORIGINS` env var name
+  instead of introducing the plan's suggested `ALLOWED_ORIGINS` — two names for
+  the same setting would create a silent-misconfiguration trap (whichever one
+  isn't set in production falls back to the localhost dev default). `CORS_ORIGINS`
+  is already documented in `api/config.py` and covered by `api/tests/test_config.py`.
+- Added `api/tests/test_cors.py` (allowed origin → ACAO header, disallowed →
+  no header, preflight OPTIONS → 200 with GET-only allow-methods, and that CORS
+  headers still appear on a non-2xx response) and `api/.env.example` documenting
+  `CORS_ORIGINS`.
+
+### [Lead] H2 — Rate limiting (done)
+- Added `slowapi` (see dependency note above), `api/limiter.py`
+  (`Limiter(key_func=get_remote_address, headers_enabled=True)`), and
+  `@limiter.limit("30/minute")` on `/predict/weighted` and `/predict/strategies`.
+  `/health` stays undecorated (exempt, per H3/H2 acceptance criteria).
+  `/predict/strategies/weighted` was left undecorated — not in H2's literal
+  acceptance criteria, flagged here rather than silently expanded.
+- **Deviation from PLAN.md:** no `SlowAPIMiddleware`. It's only needed for
+  Limiter-level `default_limits` (global limits auto-applied to every route);
+  we use explicit per-route decorators instead. With `headers_enabled=True`,
+  slowapi's decorator injects `Retry-After`/`X-RateLimit-*` headers via a
+  `response: Response` parameter added to each decorated route (FastAPI's
+  standard header-injection pattern) rather than via middleware — confirmed
+  by reading slowapi's `__limit_decorator` source, not assumed. This also
+  sidesteps the CORS/rate-limit middleware-ordering risk raised by the
+  devil's-advocate review: there is no `SlowAPIMiddleware` in the stack, so
+  there's no ordering to reason about. `RateLimitExceeded` is raised inside
+  the route call and handled by Starlette's exception-handling layer (always
+  innermost, always wrapped by `CORSMiddleware`), so 429 responses still carry
+  CORS headers — verified explicitly by
+  `test_rate_limiting.py::test_over_limit_429_still_has_cors_header`.
+- Test isolation: `limiter.reset()` in an autouse fixture before/after each
+  rate-limit test, to avoid cross-test contamination of the in-memory counters.
+- Known limitation (documented in `api/limiter.py` and the dependency note
+  above): in-memory storage is per-process — not safe under multiple uvicorn
+  workers or horizontal replicas without a shared backend (e.g. Redis). No
+  deploy target is defined yet, so this is deferred, not solved.
+
+### Full suite
+`python -m pytest api/tests/ -q` → 63 passed (53 pre-existing/H3 + 5 H1 CORS +
+5 H2 rate-limiting, no regressions).
