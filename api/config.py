@@ -7,8 +7,10 @@ API_DIR = Path(__file__).resolve().parent
 REPO_ROOT = API_DIR.parent
 RESEARCH_DIR = REPO_ROOT / "research"
 
+# `or` (not a .get default) so an empty RESULTS_JSON_PATH — e.g. a blank
+# Railway variable field — falls back instead of resolving Path("") to ".".
 RESULTS_JSON = Path(
-    os.environ.get("RESULTS_JSON_PATH", str(REPO_ROOT / "Frontend" / "public" / "results.json"))
+    os.environ.get("RESULTS_JSON_PATH") or str(REPO_ROOT / "Frontend" / "public" / "results.json")
 )
 
 CORS_ORIGINS: list[str] = [
