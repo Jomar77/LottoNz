@@ -176,3 +176,64 @@ def test_invalid_existing_is_replaced(tmp_results: Path, tmp_predictions: Path) 
 
     doc = json.loads(tmp_predictions.read_text(encoding="utf-8"))
     assert validate_predictions_document(doc) == []
+
+
+# ---------------------------------------------------------------------------
+# SEO — sitemap lastmod stamping on data refresh
+# ---------------------------------------------------------------------------
+
+SITEMAP_FIXTURE = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    "  <url>\n"
+    "    <loc>https://lottonz.jncrd.dev/</loc>\n"
+    "    <lastmod>2026-06-30</lastmod>\n"
+    "    <changefreq>weekly</changefreq>\n"
+    "    <priority>1.0</priority>\n"
+    "  </url>\n"
+    "</urlset>\n"
+)
+
+
+def test_stamp_sitemap_updates_lastmod(tmp_path: Path) -> None:
+    """stamp_sitemap rewrites <lastmod> with the injected date."""
+    from datetime import date
+    from scripts.refresh_data import stamp_sitemap
+
+    sitemap = tmp_path / "sitemap.xml"
+    sitemap.write_text(SITEMAP_FIXTURE, encoding="utf-8")
+
+    stamp_sitemap(sitemap, today=date(2026, 7, 4))
+
+    text = sitemap.read_text(encoding="utf-8")
+    assert "<lastmod>2026-07-04</lastmod>" in text
+    assert "2026-06-30" not in text
+    # Everything else is untouched
+    assert "<loc>https://lottonz.jncrd.dev/</loc>" in text
+    assert "<changefreq>weekly</changefreq>" in text
+
+
+def test_stamp_sitemap_missing_file_is_noop(tmp_path: Path) -> None:
+    """stamp_sitemap does not raise when the sitemap doesn't exist."""
+    from scripts.refresh_data import stamp_sitemap
+
+    stamp_sitemap(tmp_path / "nope.xml")  # must not raise
+
+
+def test_cli_run_stamps_sitemap(tmp_results: Path, tmp_predictions: Path, tmp_path: Path) -> None:
+    """main() stamps the sitemap after refreshing data."""
+    from scripts import refresh_data as rd_module
+
+    sitemap = tmp_path / "sitemap.xml"
+    sitemap.write_text(SITEMAP_FIXTURE, encoding="utf-8")
+
+    with (
+        patch.object(rd_module, "DATA_PATH", tmp_results),
+        patch.object(rd_module, "OUTPUT_PATH", tmp_predictions),
+        patch.object(rd_module, "SITEMAP_PATH", sitemap),
+        patch("sys.argv", ["refresh_data.py", "--predictions-only"]),
+    ):
+        rd_module.main()
+
+    text = sitemap.read_text(encoding="utf-8")
+    assert "2026-06-30" not in text, "lastmod was not restamped by main()"
