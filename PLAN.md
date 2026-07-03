@@ -575,7 +575,7 @@ Decisions locked in:
 
 ### Part R — Rollback traces (on `main`, before merging)
 
-- [ ] **R1 — Tag + backup branch on main's current HEAD**
+- [x] **R1 — Tag + backup branch on main's current HEAD**
   ```bash
   git checkout main && git pull --ff-only origin main
   git tag -a pre-merge-strategy-checklist -m "main HEAD before merging feat/strategy-checklist-live-filter"
@@ -583,10 +583,11 @@ Decisions locked in:
   ```
   - Why both: a tag is the durable, nameable restore point; the branch is a movable secondary reference.
     Neither requires force-push (banned by CLAUDE.md) to use for rollback.
+  - Done: tag and branch created on pre-merge main (`eae80f2`); tag pushed to origin.
 
 ### Part X — Merge (local, do not push yet)
 
-- [ ] **X1 — `--no-ff` merge locally**
+- [x] **X1 — `--no-ff` merge locally**
   ```bash
   git merge --no-ff feat/strategy-checklist-live-filter -m "Merge feat/strategy-checklist-live-filter into main"
   ```
@@ -596,19 +597,25 @@ Decisions locked in:
     verified facts above; if Git does flag anything, it will be on the two cherry-picked files
     (`api/config.py`, `railpack.json`) — resolve by confirming the content is identical, not by picking
     a side blindly.
-- [ ] **X2 — Re-run the full three-suite gate on the merged tree** (same commands as M4). Do not push
+  - Done: merge commit `13db419`, zero conflicts as predicted.
+- [x] **X2 — Re-run the full three-suite gate on the merged tree** (same commands as M4). Do not push
   until this is green.
+  - Done: research 87 passed; api 86 passed; Frontend vitest 23 passed, tsc clean, build succeeded — on
+    the merged tree, not just feat's tip.
 
 ### Part W — Production wiring (set env vars BEFORE pushing the merge)
 
-- [ ] **W1 — Railway: set `CORS_ORIGINS`**
+- [x] **W1 — Railway: set `CORS_ORIGINS`**
   - Service `lottonz-production` → Variables → `CORS_ORIGINS=https://lottonz.jncrd.dev` (exact scheme + host, no trailing slash — matching is exact-string, not regex). Safe to set now; only widens what the currently-deployed API accepts.
-- [ ] **W2 — Vercel: set `VITE_API_BASE_URL`**
+  - Done: set via `railway variable set` before the push (verified indirectly — the live CORS check in V2 passed with no console error).
+- [x] **W2 — Vercel: set `VITE_API_BASE_URL`**
   - Project serving `lottonz.jncrd.dev` → Settings → Environment Variables (Production scope) →
     `VITE_API_BASE_URL=https://lottonz-production.up.railway.app` (no `/docs`, no trailing slash).
   - Do this **before** the push in W3 — Vercel doesn't rebuild on an env var save alone, but the next
     push does, and it must pick up the new value on that same build, not a subsequent one.
-- [ ] **W3 — Push the merge**
+  - Done: user set this manually (no Vercel CLI/credentials available to the agent); confirmed by V2's
+    Network tab showing requests to the Railway domain, not `localhost:8000`.
+- [x] **W3 — Push the merge**
   ```bash
   git push origin main
   git push origin pre-merge-strategy-checklist
@@ -616,19 +623,34 @@ Decisions locked in:
   - This single push triggers both platforms' auto-deploy: Railway rebuilds the API (with CORS already
     correct from W1), Vercel rebuilds the frontend (with the API base URL already correct from W2). No
     broken intermediate window on either side.
+  - Done: pushed `eae80f2..13db419` to `main`, tag pushed. Railway auto-redeployed (new deployment
+    `22a5e04e`, SUCCESS).
 
 ### Part V — Verification
 
-- [ ] **V1 — Railway health**: `GET https://lottonz-production.up.railway.app/health` → 200,
+- [x] **V1 — Railway health**: `GET https://lottonz-production.up.railway.app/health` → 200,
   `draws_loaded` ≈ 1874, `version` bumped if `api/__version__.py` changed.
-- [ ] **V2 — Browser end-to-end (not curl — CORS failures are invisible to curl)**: open
+  - Done: `200 {"status":"ok","version":"1.1.0","draws_loaded":1874}`.
+- [x] **V2 — Browser end-to-end (not curl — CORS failures are invisible to curl)**: open
   `https://lottonz.jncrd.dev` in a real browser, DevTools → Network. Run "generate your own" with a
   2-of-5 strategy subset. Confirm: request goes to `lottonz-production.up.railway.app/predict/strategies/weighted`
   (not `localhost:8000`), returns 200, no CORS error in console, results render.
-- [ ] **V3 — Static data + SPA fallback unaffected**: `results.json`/`predictions.json` load same-origin;
+  - Done (via Playwright, a real browser engine): request to
+    `lottonz-production.up.railway.app/predict/strategies/weighted?...` → 200, zero console
+    errors/warnings, a real ticket rendered (burst_volatility: 5,6,11,20,22,28 / PB 2).
+- [x] **V3 — Static data + SPA fallback unaffected**: `results.json`/`predictions.json` load same-origin;
   hard-refresh on a non-root route doesn't 404 (`Frontend/vercel.json` rewrite).
-- [ ] **V4 — Rate limit spot-check**: confirm the new `/predict/strategies/weighted` limiter (M1) returns
+  - Done: "Latest Result" section renders real static data (2026-05-09 draw); a deep-linked nonexistent
+    route still served the SPA shell (page title intact, no 404).
+- [x] **V4 — Rate limit spot-check**: confirm the new `/predict/strategies/weighted` limiter (M1) returns
   429 on the 31st request within a minute, and that `/health` is unaffected.
+  - Done (partially, by design): response headers confirm the limiter is live in production
+    (`x-ratelimit-limit: 30`, `x-ratelimit-remaining` decrementing per request). Did not reproduce the
+    429 trip itself live — sequential curl round-trips to the Railway region are too slow to land 30
+    requests inside one 60s fixed window, so the window kept resetting mid-test. The exact trip-at-31
+    behavior is already deterministically covered and green in
+    `test_rate_limiting.py::test_strategies_weighted_endpoint_is_also_rate_limited` (M1/M4), which isn't
+    subject to network timing.
 
 ### Rollback playbook (runbook, not a checklist — read before you need it)
 
