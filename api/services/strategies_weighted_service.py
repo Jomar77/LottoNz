@@ -318,7 +318,6 @@ def generate_strategies_weighted(
         "enforcement": "active",
     }
 
-    from datetime import datetime, timezone
     return StrategiesWeightedResponse(
         draw_reference=doc["draw_reference"],
         generated_at=doc["generated_at"],

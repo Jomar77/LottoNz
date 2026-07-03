@@ -62,7 +62,6 @@ def generate_weighted(
     )
 
     _, draws = get_data()
-    df, _ = get_data()
 
     rng = np.random.default_rng(seed)
 

@@ -30,7 +30,6 @@ def generate_strategies(
         format_output,
         generate_prediction_sets,
         generate_lean_set,
-        to_dataframe,
     )
 
     df, _ = get_data()
