@@ -124,6 +124,7 @@ function App() {
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveMeta, setLiveMeta] = useState<Array<{ strategy: string; constraintSatisfied: boolean } | null>>([]);
   const [dateFrom, setDateFrom] = useState<string>('');
+  const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<GenerationPreferences>({
     spread: 'wide',
     leaning: 'middle',
@@ -216,6 +217,10 @@ function App() {
     );
   };
 
+  // Snapshot of every input that shapes the generated tickets; when it drifts
+  // from the snapshot taken at generation time, the displayed tickets are stale.
+  const requestKey = JSON.stringify({ engine, dateFrom, preferences, selectedStrategies });
+
   const handleGenerate = async () => {
     if (data.length === 0) return;
     if (engine === 'strategy' && selectedStrategies.length === 0) return;
@@ -247,6 +252,7 @@ function App() {
       }
       setGeneratedList(doc.sets.map(s => ({ numbers: s.main_numbers, powerball: s.powerball })));
       setLiveMeta(doc.sets.map(s => ({ strategy: s.strategy, constraintSatisfied: s.constraint_satisfied })));
+      setGeneratedKey(requestKey);
       return;
     }
 
@@ -257,6 +263,7 @@ function App() {
     }
     setGeneratedList(tickets);
     setLiveMeta([]);
+    setGeneratedKey(requestKey);
   };
 
   const handleManualCheck = () => {
@@ -444,6 +451,12 @@ function App() {
                     <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                     <span>{liveError}</span>
                   </div>
+                )}
+                {generatedList.length > 0 && generatedKey !== null && generatedKey !== requestKey && !liveLoading && (
+                  <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-amber-600">
+                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                    Settings changed — regenerate to refresh these tickets.
+                  </p>
                 )}
               </div>
 
@@ -663,9 +676,18 @@ function App() {
                           className="flex-1 min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-highlight-blue focus:outline-none focus:ring-2 focus:ring-highlight-blue/20"
                         />
                       </div>
-                      <p id="date-from-counter" className="text-xs text-gray-500">
-                        Using {drawsInWindow} of {data.length} draws
-                      </p>
+                      <div className="flex items-center justify-between gap-3">
+                        <p id="date-from-counter" className="text-xs text-gray-500">
+                          Using {drawsInWindow} of {data.length} draws
+                        </p>
+                        <button
+                          onClick={() => setDateFrom('')}
+                          disabled={!dateFrom}
+                          className="text-xs font-semibold text-highlight-blue hover:underline disabled:opacity-40 disabled:no-underline flex-shrink-0"
+                        >
+                          All history
+                        </button>
+                      </div>
                     </div>
 
                     <p className="text-xs font-semibold text-highlight-blue">

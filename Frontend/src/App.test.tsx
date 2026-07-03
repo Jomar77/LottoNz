@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import App from './App';
 import { fetchLotteryData, fetchStrategiesWeighted } from './dataService';
@@ -117,5 +117,49 @@ describe('data-window date picker', () => {
 
     expect(fetchStrategiesWeighted).toHaveBeenCalledTimes(1);
     expect(vi.mocked(fetchStrategiesWeighted).mock.calls[0][0].dateFrom).toBeUndefined();
+  });
+
+  it('resets to the whole history via the All history button', async () => {
+    await renderOnStrategiesTab();
+    fireEvent.change(screen.getByLabelText(/history from/i), {
+      target: { value: DRAWS[99].date },
+    });
+    expect(screen.getByText('Using 100 of 150 draws')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /all history/i }));
+
+    expect(screen.getByLabelText(/history from/i)).toHaveValue('');
+    expect(screen.getByText('Using 150 of 150 draws')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    expect(vi.mocked(fetchStrategiesWeighted).mock.calls[0][0].dateFrom).toBeUndefined();
+  });
+});
+
+describe('stale-results indicator', () => {
+  it('appears when request settings change after generating, and clears on regenerate', async () => {
+    await renderOnStrategiesTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await screen.findByText('Your Lucky Numbers');
+    expect(screen.queryByText(/settings changed/i)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/history from/i), {
+      target: { value: DRAWS[99].date },
+    });
+    expect(screen.getByText(/settings changed/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() =>
+      expect(screen.queryByText(/settings changed/i)).not.toBeInTheDocument()
+    );
+  });
+
+  it('appears when the strategy selection changes after generating', async () => {
+    await renderOnStrategiesTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await screen.findByText('Your Lucky Numbers');
+
+    fireEvent.click(screen.getByRole('button', { name: /sleeping giants/i }));
+    expect(screen.getByText(/settings changed/i)).toBeInTheDocument();
   });
 });
