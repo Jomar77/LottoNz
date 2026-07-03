@@ -673,3 +673,61 @@ Decisions locked in:
   unchecked on the feat branch. Decision: merge without them — they're a resilience/UX enhancement for
   API downtime, not a correctness blocker for the wiring itself. Do them as follow-up commits directly
   on `main` once merged.
+
+---
+
+## Strategy date-range picker (branch `feat/strategy-date-filter-ui`)
+
+The API's `date_from` filter (`/predict/strategies`, `/predict/strategies/weighted`) was already
+implemented and tested; this scope is the frontend wiring to expose it.
+
+- [x] **T1 — Propagate 422 detail from the strategies/weighted client**
+  - `dataService.ts`'s `fetchStrategiesWeighted` previously collapsed every non-ok response
+    (validation error or real outage) into the same generic `liveError` message. Now reads the
+    response body's `detail` field on non-2xx and surfaces the real reason.
+  - **Why this landed ahead of S6, not after:** S6 (above) will wrap the live fetch in a silent
+    "offline mode" fallback on *any* non-ok response. Without this fix first, a legitimate 422 (bad
+    `date_from` format, or fewer than 100 draws left after the cutoff) would be indistinguishable
+    from a real API outage and get mislabeled "offline mode — showing local numbers," silently
+    substituting the user's date-filtered request with an unrelated unfiltered result. **Whoever
+    picks up S6 must make its fallback status-code-aware: treat 4xx (validation) as "show the
+    message," and only true network failures / 5xx / 429 as "go offline."** Not solved by this
+    item — flagged here as a hard dependency for S6, deliberately not touched here to keep this
+    item scoped to the date picker.
+  - Commit: `feat(frontend): propagate 422 detail from strategies/weighted client` (99d6c69).
+
+- [x] **T2 — Data-window date picker with live draw counter**
+  - Added as its own "Data window" control above the strategy checklist in the Strategies panel —
+    deliberately not grouped with the lean/spread/consecutive "Refine Weighting" `PrefRow` controls,
+    since a date filter changes which draws are analyzed rather than shaping the output of a fixed
+    dataset (UX review finding). Not shown on the Bell Curve tab (client-side only, no `date_from`).
+  - Native `<input type="date">`, proper `<label htmlFor>`, `aria-describedby` pointing at a live
+    "Using N of {total} draws" counter (matches the existing counter pattern elsewhere in the panel)
+    so the min/max clamp is explained rather than a silently-disabled date.
+  - `min`/`max` derived client-side from the in-memory draws array (`max` = date of the 100th most
+    recent draw, `min` = earliest draw) as a **best-effort hint only** — Vercel and Railway deploy
+    independently on push to `main` with no atomicity, so the frontend's `results.json` snapshot and
+    the live API's dataset can briefly disagree after a deploy. The backend's own 422
+    (`MIN_DRAWS_FOR_DATE_FILTER = 100`, `api/config.py:22`) remains the real guard. Min/max
+    computation is guarded against `data.length < 100` (loading state) to avoid an out-of-bounds
+    index.
+  - Commit: `feat(frontend): add data-window date picker with live draw counter` (3f79334).
+
+- [x] **T3 — Stale-results indicator and all-history reset**
+  - Snapshots every input that shapes generated tickets (`engine`, `dateFrom`, `preferences`,
+    `selectedStrategies`) at generation time; shows a "Settings changed — regenerate" cue when the
+    live inputs drift from that snapshot, so previously-generated tickets are never mistaken for
+    reflecting the current filter.
+  - Explicit "All history" button clears `dateFrom` back to `''` (unfiltered, byte-identical request
+    to the pre-date-picker default).
+  - Commit: `feat(frontend): add stale-results indicator and all-history reset` (fb885fd).
+
+- [x] **T4 — Record this item in PLAN.md** (this entry).
+
+### Notes
+- Dependency added: `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`,
+  `jsdom` (dev only), logged in STATUS.md before install per CLAUDE.md convention. New component test
+  file (`App.test.tsx`) opts into `jsdom` per-file via `// @vitest-environment jsdom`; the global
+  `vitest.config.ts` environment stays `node` for existing tests.
+- Full suite green: `npm run test` (35 passed) and `npx tsc --noEmit` (clean) on all 4 commits.
+- See STATUS.md "Phase S" for the fuller planning writeup (UX + devil's-advocate review findings).
