@@ -14,7 +14,7 @@ export interface GenerationPreferences {
   consecutive: ConsecutiveType;
 }
 
-export type EngineType = 'gaussian' | 'strategy' | 'live';
+export type EngineType = 'gaussian' | 'strategy';
 
 export interface GeneratedNumbers {
   numbers: number[];

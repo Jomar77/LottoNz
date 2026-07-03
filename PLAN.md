@@ -457,7 +457,7 @@ Decisions locked in:
   - Acceptance: `npx tsc --noEmit` passes; checklist renders 5 friendly-named items backed by the 5
     backend ids.
 
-- [ ] **S4 — Wire checklist selection into the live fetch, drop `count` when filtering, keep the UI honest about it**
+- [x] **S4 — Wire checklist selection into the live fetch, drop `count` when filtering, keep the UI honest about it**
   - Tests first (`Frontend/src/dataService.test.ts`): the live-fetch function serializes
     `selectedStrategies` as `strategies=a,b,c` in the query string; when `strategies` is present, `count`
     is omitted from the request.
@@ -469,7 +469,7 @@ Decisions locked in:
   - Acceptance: Vitest green; manual check in `npm run dev` that selecting a subset of the checklist
     returns only those strategies from the live API and the count copy updates live.
 
-- [ ] **S5 — Collapse to 2 tabs; retire the Live tab UI, keep the local engines as fallback (not deleted)**
+- [x] **S5 — Collapse to 2 tabs; retire the Live tab UI, keep the local engines as fallback (not deleted)**
   - Tests first: confirm via `npx tsc --noEmit` that `EngineType` now has exactly 2 members and no dead
     imports remain; existing Vitest coverage of `generateNumbers`/`generateWithStrategies` stays green
     since these functions are kept, just repurposed.
