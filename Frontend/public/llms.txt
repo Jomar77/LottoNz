@@ -1,6 +1,6 @@
 # LottoNz Smart Picker
 
-> Free New Zealand Lotto number generator and historical draw statistics tool. Analyses 1,874 NZ Lotto draws to generate weighted number combinations. Entertainment/educational only — does not sell tickets or improve odds.
+> Free New Zealand Lotto number generator and historical draw statistics tool. Analyses 1,800+ NZ Lotto draws to generate weighted number combinations. Entertainment/educational only — does not sell tickets or improve odds.
 
 ## About
 

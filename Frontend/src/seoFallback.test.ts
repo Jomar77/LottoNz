@@ -6,8 +6,14 @@
 
 import { describe, it, expect } from 'vitest';
 import { removeSeoFallback } from './seo';
+import { STRATEGY_COPY } from './App';
 import indexHtml from '../index.html?raw';
 import mainSrc from './main.tsx?raw';
+import appSrc from './App.tsx?raw';
+
+/** Collapse whitespace and unify hyphen/en/em dashes so copy comparisons
+ * don't fail on typographic differences between JSX and static HTML. */
+const normalize = (s: string) => s.replace(/[‐-―—–-]+/g, '-').replace(/\s+/g, ' ');
 
 describe('index.html — static #seo-fallback content', () => {
   it('has a #seo-fallback div outside #root', () => {
@@ -35,6 +41,14 @@ describe('index.html — static #seo-fallback content', () => {
     }
   });
 
+  it('mirrors every strategy description from App.tsx (copy must not drift)', () => {
+    const haystack = normalize(indexHtml);
+    for (const { name, desc } of Object.values(STRATEGY_COPY)) {
+      expect(haystack).toContain(normalize(name));
+      expect(haystack).toContain(normalize(desc));
+    }
+  });
+
   it('carries the non-affiliation disclaimer', () => {
     expect(indexHtml.replace(/\s+/g, ' ')).toContain(
       'not affiliated with Lotto NZ',
@@ -58,6 +72,14 @@ describe('removeSeoFallback', () => {
   it('is a no-op when the element is absent', () => {
     document.body.innerHTML = '<div id="root"></div>';
     expect(() => removeSeoFallback()).not.toThrow();
+  });
+});
+
+describe('App.tsx — human-facing disclaimer', () => {
+  it('shows the non-affiliation and no-odds-improvement disclaimer to real users, not just crawlers', () => {
+    const src = normalize(appSrc);
+    expect(src).toContain('not affiliated with Lotto NZ');
+    expect(src.toLowerCase()).toContain('does not improve');
   });
 });
 

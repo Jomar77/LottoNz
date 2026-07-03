@@ -123,6 +123,20 @@ describe('index.html — JSON-LD structured data', () => {
   });
 });
 
+describe('index.html — URL and freshness consistency', () => {
+  it('canonical carries the trailing slash, agreeing with og:url, sitemap and JSON-LD', () => {
+    const m = indexHtml.match(/<link\s+rel="canonical"\s+href="([^"]*)"/i);
+    expect(m).not.toBeNull();
+    expect(m![1]).toBe('https://lottonz.jncrd.dev/');
+  });
+
+  it('does not hardcode an exact draw count that goes stale on refresh', () => {
+    // The dataset grows ~2 draws/week; committed SEO copy must not pin it.
+    expect(indexHtml).not.toContain('1,874');
+    expect(indexHtml).toContain('1,800+');
+  });
+});
+
 describe('robots.txt — AI crawler stance', () => {
 
   it('allows all user agents', () => {
@@ -150,6 +164,10 @@ describe('llms.txt — AI curation file', () => {
 
   it('starts with the site name as an H1', () => {
     expect(llmsTxt.startsWith('# LottoNz Smart Picker')).toBe(true);
+  });
+
+  it('does not hardcode an exact draw count that goes stale on refresh', () => {
+    expect(llmsTxt).not.toContain('1,874');
   });
 
   it('describes the five strategies and the disclaimer', () => {

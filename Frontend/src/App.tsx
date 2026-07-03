@@ -20,7 +20,7 @@ interface StrategyDef {
 
 // Record (not a plain array) so the union stays exhaustive by construction —
 // adding/removing a PredictionStrategy forces a compile error here.
-const STRATEGY_COPY: Record<PredictionStrategy, Omit<StrategyDef, 'id'>> = {
+export const STRATEGY_COPY: Record<PredictionStrategy, Omit<StrategyDef, 'id'>> = {
   burst_volatility: {
     name: 'Hot Bursts',
     desc: 'Numbers with big swings in appearance rate — quiet for stretches, then a burst of frequent hits.',
@@ -733,6 +733,11 @@ function App() {
             </div>
           </div>
         </div>
+
+        <footer className="mt-10 mb-2 max-w-3xl mx-auto text-center text-xs text-white/60 leading-relaxed">
+          LottoNz Smart Picker is an independent statistics tool and is not affiliated with Lotto NZ or mylotto.co.nz.
+          Every draw is random and independent — this tool does not improve your odds of winning. For entertainment only.
+        </footer>
       </div>
 
       {!gdprDismissed && (
