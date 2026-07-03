@@ -125,4 +125,37 @@ describe('fetchStrategiesWeighted', () => {
     const result = await fetchStrategiesWeighted({ lean: 'middle', spread: 'mixed', consecutive: false, count: 1 });
     expect(result).toBeNull();
   });
+
+  it('serializes strategies as a comma-separated param and omits count when strategies is set', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleWeightedDoc,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchStrategiesWeighted({
+      lean: 'middle',
+      spread: 'mixed',
+      consecutive: false,
+      strategies: ['momentum_carry', 'lean_bias'],
+    });
+
+    const calledUrl = decodeURIComponent(fetchMock.mock.calls[0][0] as string);
+    expect(calledUrl).toContain('strategies=momentum_carry,lean_bias');
+    expect(calledUrl).not.toContain('count=');
+  });
+
+  it('falls back to count when strategies is omitted (existing behavior unchanged)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleWeightedDoc,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchStrategiesWeighted({ lean: 'middle', spread: 'mixed', consecutive: false, count: 4 });
+
+    const calledUrl = fetchMock.mock.calls[0][0] as string;
+    expect(calledUrl).toContain('count=4');
+    expect(calledUrl).not.toContain('strategies=');
+  });
 });

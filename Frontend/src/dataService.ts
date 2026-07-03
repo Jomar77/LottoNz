@@ -1,4 +1,4 @@
-import { LotteryResult, PredictionsDocument, PredictionsWeightedDocument } from './types';
+import { LotteryResult, PredictionsDocument, PredictionsWeightedDocument, PredictionStrategy } from './types';
 
 const DATA_URL = '/results.json';
 const PREDICTIONS_URL = '/predictions.json';
@@ -36,7 +36,8 @@ export interface StrategiesWeightedParams {
   lean: 'left' | 'right' | 'middle';
   spread: 'tight' | 'wide' | 'mixed';
   consecutive: boolean;
-  count: number;
+  count?: number;
+  strategies?: PredictionStrategy[];
   dateFrom?: string;
   seed?: number;
 }
@@ -48,8 +49,13 @@ export async function fetchStrategiesWeighted(
     lean: params.lean,
     spread: params.spread,
     consecutive: String(params.consecutive),
-    count: String(params.count),
   });
+  // Mirrors the backend's mutual exclusivity: never send both in one request.
+  if (params.strategies && params.strategies.length > 0) {
+    query.set('strategies', params.strategies.join(','));
+  } else if (params.count !== undefined) {
+    query.set('count', String(params.count));
+  }
   if (params.dateFrom) query.set('date_from', params.dateFrom);
   if (params.seed !== undefined) query.set('seed', String(params.seed));
 
