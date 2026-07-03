@@ -112,6 +112,63 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      Static content for crawlers that don't execute JavaScript (GPTBot,
+      ClaudeBot, PerplexityBot, social scrapers, Google's first pass).
+      Removed on mount by removeSeoFallback() in src/main.tsx — real users
+      never see it. Keep the copy in sync with App.tsx (STRATEGY_COPY).
+    -->
+    <div id="seo-fallback">
+      <h1>LottoNz Smart Picker — NZ Lotto Number Generator</h1>
+      <p>
+        Generate New Zealand Lotto and Powerball number combinations from
+        1,874 historical draws. Free, no signup. Numbers 1–40, Powerball
+        1–10, following the official NZ Lotto format.
+      </p>
+      <h2>Generation engines</h2>
+      <p>
+        Two engines are available: a hybrid Gaussian (bell-curve)
+        frequency-weighting engine built from historical appearance rates,
+        and a five-strategy engine that composes tickets from distinct
+        statistical patterns.
+      </p>
+      <h2>Strategies</h2>
+      <ul>
+        <li><strong>Hot Bursts</strong> — numbers with big swings in appearance rate: quiet for stretches, then a burst of frequent hits.</li>
+        <li><strong>Sleeping Giants</strong> — the coldest numbers, furthest below their long-run average appearance rate.</li>
+        <li><strong>Recent Momentum</strong> — the most frequent numbers over the last 30 draws.</li>
+        <li><strong>Balanced Mix</strong> — a seeded blend of hot, cold, and neutral numbers in one ticket.</li>
+        <li><strong>Side Lean</strong> — favors whichever half of the range (1–20 or 21–40) has dominated the past year.</li>
+      </ul>
+      <h2>Check your own numbers</h2>
+      <p>
+        Enter any 6-number combination to see whether it has ever occurred
+        in the historical NZ Lotto draw record.
+      </p>
+      <h2>FAQ</h2>
+      <h3>How does LottoNz Smart Picker generate numbers?</h3>
+      <p>
+        It analyses 1,874 historical NZ Lotto draws and offers two engines: a
+        hybrid Gaussian (bell-curve) frequency-weighting engine, and a
+        five-strategy engine (Hot Bursts, Sleeping Giants, Recent Momentum,
+        Balanced Mix, Side Lean).
+      </p>
+      <h3>Can a lottery number generator improve my odds of winning?</h3>
+      <p>
+        No. Each NZ Lotto draw is statistically independent and every
+        combination is equally likely. This tool is for entertainment and
+        pattern exploration only; historical frequency does not predict
+        future draws.
+      </p>
+      <h3>How many NZ Lotto draws does the tool analyse?</h3>
+      <p>1,874 historical New Zealand Lotto draws, updated periodically.</p>
+      <h3>Is LottoNz Smart Picker free?</h3>
+      <p>Yes, it is completely free and requires no signup.</p>
+      <p>
+        LottoNz Smart Picker is an independent tool and is not affiliated
+        with Lotto NZ / mylotto.co.nz.
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
