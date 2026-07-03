@@ -32,6 +32,13 @@ export async function fetchPredictions(): Promise<PredictionsDocument | null> {
   }
 }
 
+export class ApiValidationError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = 'ApiValidationError';
+  }
+}
+
 export interface StrategiesWeightedParams {
   lean: 'left' | 'right' | 'middle';
   spread: 'tight' | 'wide' | 'mixed';
@@ -62,11 +69,18 @@ export async function fetchStrategiesWeighted(
   try {
     const response = await fetch(`${API_BASE_URL}/predict/strategies/weighted?${query}`);
     if (!response.ok) {
+      // FastAPI validation errors (e.g. date_from leaving <100 draws) carry a
+      // human-readable string `detail` — surface it instead of reporting an outage.
+      const detail = await response.json().then(body => body?.detail).catch(() => undefined);
+      if (typeof detail === 'string') {
+        throw new ApiValidationError(detail);
+      }
       console.warn(`fetchStrategiesWeighted: ${response.status} — live API unavailable`);
       return null;
     }
     return await response.json() as PredictionsWeightedDocument;
   } catch (error) {
+    if (error instanceof ApiValidationError) throw error;
     console.error('fetchStrategiesWeighted: request failed — is `uvicorn api.main:app --reload` running?', error);
     return null;
   }

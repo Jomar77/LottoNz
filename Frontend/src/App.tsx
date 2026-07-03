@@ -216,12 +216,19 @@ function App() {
     if (engine === 'strategy') {
       setLiveLoading(true);
       setLiveError(null);
-      const doc = await fetchStrategiesWeighted({
-        lean: preferences.leaning,
-        spread: preferences.spread,
-        consecutive: preferences.consecutive === 'yes',
-        strategies: selectedStrategies,
-      });
+      let doc;
+      try {
+        doc = await fetchStrategiesWeighted({
+          lean: preferences.leaning,
+          spread: preferences.spread,
+          consecutive: preferences.consecutive === 'yes',
+          strategies: selectedStrategies,
+        });
+      } catch (err) {
+        setLiveLoading(false);
+        setLiveError(err instanceof Error ? err.message : String(err));
+        return;
+      }
       setLiveLoading(false);
       if (!doc) {
         setLiveError(

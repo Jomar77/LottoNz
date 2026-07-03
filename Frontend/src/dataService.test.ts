@@ -145,6 +145,61 @@ describe('fetchStrategiesWeighted', () => {
     expect(calledUrl).not.toContain('count=');
   });
 
+  it('serializes dateFrom as date_from in the query string', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleWeightedDoc,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchStrategiesWeighted({
+      lean: 'middle',
+      spread: 'mixed',
+      consecutive: false,
+      count: 1,
+      dateFrom: '2024-01-01',
+    });
+
+    const calledUrl = fetchMock.mock.calls[0][0] as string;
+    expect(calledUrl).toContain('date_from=2024-01-01');
+  });
+
+  it('omits date_from when dateFrom is absent or empty', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleWeightedDoc,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchStrategiesWeighted({ lean: 'middle', spread: 'mixed', consecutive: false, count: 1 });
+    await fetchStrategiesWeighted({ lean: 'middle', spread: 'mixed', consecutive: false, count: 1, dateFrom: '' });
+
+    expect(fetchMock.mock.calls[0][0] as string).not.toContain('date_from=');
+    expect(fetchMock.mock.calls[1][0] as string).not.toContain('date_from=');
+  });
+
+  it('throws the backend detail message on a 422 response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({ detail: "date_from='2026-01-01' leaves only 40 draws. Minimum is 100." }),
+    }));
+
+    await expect(
+      fetchStrategiesWeighted({ lean: 'middle', spread: 'mixed', consecutive: false, count: 1, dateFrom: '2026-01-01' })
+    ).rejects.toThrow("date_from='2026-01-01' leaves only 40 draws. Minimum is 100.");
+  });
+
+  it('still resolves to null on a non-ok response without a string detail', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ detail: [{ loc: ['query'], msg: 'not a string' }] }),
+    }));
+    const result = await fetchStrategiesWeighted({ lean: 'middle', spread: 'mixed', consecutive: false, count: 1 });
+    expect(result).toBeNull();
+  });
+
   it('falls back to count when strategies is omitted (existing behavior unchanged)', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
