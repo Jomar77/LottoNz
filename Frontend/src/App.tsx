@@ -211,6 +211,7 @@ function App() {
 
   const handleGenerate = async () => {
     if (data.length === 0) return;
+    if (engine === 'strategy' && selectedStrategies.length === 0) return;
 
     if (engine === 'strategy') {
       setLiveLoading(true);
@@ -402,13 +403,14 @@ function App() {
               <div className="p-5 border-b border-gray-100 flex-shrink-0">
                 <button
                   onClick={handleGenerate}
-                  disabled={loading || liveLoading || data.length === 0}
+                  disabled={loading || liveLoading || data.length === 0 || (engine === 'strategy' && selectedStrategies.length === 0)}
                   className="w-full py-4 bg-gradient-to-r from-base to-highlight-blue text-white text-lg font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
                 >
                   {liveLoading && <Loader2 className="w-5 h-5 animate-spin" />}
                   {(() => {
                     if (loading) return 'Loading Data...';
                     if (liveLoading) return 'Generating...';
+                    if (engine === 'strategy' && selectedStrategies.length === 0) return 'Select a Strategy First';
                     const n = engine === 'strategy' ? selectedStrategies.length : bulkCount;
                     return `Generate${n > 1 ? ` ${n} Tickets` : ''}`;
                   })()}
