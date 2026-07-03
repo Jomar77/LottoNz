@@ -35,8 +35,11 @@ endpoint from the advisory `/predict/strategies` response.
 
 **`strategies`** — comma-separated subset of the 5 names above (e.g.
 `strategies=momentum_carry,lean_bias`) to return only those sets, renumbered `id` 1..n
-in canonical order. Constraint enforcement still runs per-set as normal. Unknown or
-duplicate names return 422. Cannot be combined with `count` (422 if both are passed).
+in canonical order. Each filtered set's `constraint_satisfied` is computed exactly as it
+would be in the unfiltered response — filtering to fewer (or one) strategy does not change
+how likely it is to satisfy `lean`/`spread`/`consecutive`; some strategies simply fit certain
+combinations better than others regardless of `strategies`/`count`. Unknown or duplicate
+names return 422. Cannot be combined with `count` (422 if both are passed).
 """,
 )
 def predict_strategies_weighted(
@@ -48,7 +51,7 @@ def predict_strategies_weighted(
         description="Analyze only draws on/after this date (`YYYY-MM-DD`). Minimum 100 draws must remain.",
         examples=["2023-01-01"],
     ),
-    count: int | None = Query(None, ge=1, le=5, description="Number of strategy sets to return (1–5). Defaults to 5. Cannot be combined with `strategies`."),
+    count: int | None = Query(None, ge=1, le=5, description="Number of strategy sets to return (1–5). Defaults to 5. Cannot be combined with `strategies` (422 if both are passed)."),
     seed: int | None = Query(None, description="Integer RNG seed for the `balanced_hybrid` and `lean_bias` powerball steps"),
     strategies: str | None = Query(None, description="Comma-separated subset of strategy names to return. Cannot be combined with `count`.", examples=["momentum_carry,lean_bias"]),
 ) -> StrategiesWeightedResponse:

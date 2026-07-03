@@ -50,7 +50,7 @@ def predict_strategies(
         description="Analyze only draws on/after this date (`YYYY-MM-DD`). Minimum 100 draws must remain after filtering.",
         examples=["2023-01-01"],
     ),
-    count: int | None = Query(None, ge=1, le=5, description="Number of strategy sets to return (1–5). Defaults to 5. Cannot be combined with `strategies`."),
+    count: int | None = Query(None, ge=1, le=5, description="Number of strategy sets to return (1–5). Defaults to 5. Cannot be combined with `strategies` (422 if both are passed)."),
     seed: int | None = Query(None, description="Integer RNG seed for the `balanced_hybrid` and `lean_bias` powerball steps — omit for fresh output"),
     strategies: str | None = Query(None, description="Comma-separated subset of strategy names to return. Cannot be combined with `count`.", examples=["momentum_carry,lean_bias"]),
 ) -> StrategiesResponse:
