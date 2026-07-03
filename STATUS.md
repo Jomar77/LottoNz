@@ -182,3 +182,45 @@ decided. See `api/limiter.py` docstring.
 ### Full suite
 `python -m pytest api/tests/ -q` → 63 passed (53 pre-existing/H3 + 5 H1 CORS +
 5 H2 rate-limiting, no regressions).
+
+---
+
+## Phase S — Strategy date-range picker (branch `feat/strategy-date-filter-ui`)
+
+### Dependency note (per CLAUDE.md — logged before install)
+Adding to `Frontend/devDependencies`: `@testing-library/react`,
+`@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`. Needed for
+component-level tests of the new date-picker control (render, min/max
+attributes, wiring into `handleGenerate`, clear/reset). Existing `vitest.config.ts`
+defaults to `environment: 'node'`; new component test file will opt into
+`jsdom` per-file via a `// @vitest-environment jsdom` docblock rather than
+changing the global default, so existing `dataService.test.ts`/`utils.test.ts`
+are unaffected.
+
+### Planning (Lead + fable-plan + ux-reviewer + devils-advocate teammates)
+- `date_from` is already fully implemented and tested on the API
+  (`/predict/strategies` and `/predict/strategies/weighted`); this phase is
+  frontend-only wiring — a date control in the Strategies panel, plumbed into
+  the already-present `dateFrom` param on `fetchStrategiesWeighted`.
+- Placement decision (UX review): NOT grouped with the lean/spread/consecutive
+  "Refine Weighting" `PrefRow` controls — those are output-shaping preferences
+  over a fixed dataset, whereas a date filter changes which draws exist before
+  any strategy runs. Given its own "data window" control above the strategy
+  checklist, with a live "Using N of 1874 draws" line (existing UI pattern at
+  `App.tsx:556`) so the min/max clamp is explained, not mysterious.
+- Client-side `min`/`max` on the date input are a **best-effort hint**, not a
+  guarantee — Vercel/Railway deploy independently on push to `main` with no
+  atomicity, so `results.json` and the live API dataset can briefly disagree.
+  The backend's 422 (fewer than 100 draws after the cutoff) remains the real
+  guard. Guard the min/max computation itself against `data.length < 100`
+  (loading state) to avoid an `undefined` index crash.
+- **Ordering decision vs PLAN.md's still-open S6** (silent offline-mode
+  fallback on any non-ok fetch): landing this feature's own 422-detail
+  propagation first (so a validation 422 shows the real reason instead of a
+  generic error) rather than waiting on / modifying S6. S6 must be written
+  later to treat 422 as "show the message," not "go offline" — noted as a
+  dependency for whoever picks up S6, not solved here, so as not to touch
+  code outside this item's scope.
+- Added a "silent invalidation" concern (UX review): a staleness cue on the
+  displayed tickets when any input (including the date) has changed since the
+  last "Generate" click.
