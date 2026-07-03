@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icons8.png" />
+    <link rel="icon" type="image/png" href="/icons8.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LottoNz Smart Picker</title>
+    <title>LottoNz Smart Picker — NZ Lotto Number Generator & Draw Statistics</title>
 
     <!-- SEO Meta Tags -->
     <meta name="author" content="Jomar Nacorda" />
@@ -12,7 +12,103 @@
       name="description"
       content="LottoNz Smart Picker — weighted number generation based on 1,874 historical NZ Lotto draws. Bell curve and strategy-based engines."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta
+      name="keywords"
+      content="NZ Lotto statistics, New Zealand Lotto number generator, Lotto number picker, Powerball, lottery frequency analysis"
+    />
     <link rel="canonical" href="https://lottonz.jncrd.dev" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LottoNz Smart Picker" />
+    <meta property="og:title" content="LottoNz Smart Picker — NZ Lotto Number Generator & Statistics" />
+    <meta
+      property="og:description"
+      content="Generate NZ Lotto numbers from 1,874 historical draws using frequency-weighted bell-curve and 5 statistical strategies. Free, no signup."
+    />
+    <meta property="og:url" content="https://lottonz.jncrd.dev/" />
+    <meta property="og:image" content="https://lottonz.jncrd.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_NZ" />
+
+    <!-- Twitter/X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LottoNz Smart Picker — NZ Lotto Number Generator & Statistics" />
+    <meta
+      name="twitter:description"
+      content="Generate NZ Lotto numbers from 1,874 historical draws. Frequency-weighted + 5 statistical strategies. Free."
+    />
+    <meta name="twitter:image" content="https://lottonz.jncrd.dev/og-image.png" />
+
+    <!-- Structured data for search engines and AI crawlers (must stay in raw HTML — AI bots do not run JS) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://lottonz.jncrd.dev/#website",
+          "url": "https://lottonz.jncrd.dev/",
+          "name": "LottoNz Smart Picker",
+          "description": "NZ Lotto number generator and historical draw statistics.",
+          "inLanguage": "en-NZ"
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://lottonz.jncrd.dev/#app",
+          "name": "LottoNz Smart Picker",
+          "url": "https://lottonz.jncrd.dev/",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any (web browser)",
+          "browserRequirements": "Requires JavaScript",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "NZD" },
+          "description": "Generates New Zealand Lotto number combinations from 1,874 historical draws using frequency-weighted bell-curve and five statistical strategies (Hot Bursts, Sleeping Giants, Recent Momentum, Balanced Mix, Side Lean). Includes a tool to check whether any 6-number combination has occurred historically.",
+          "isAccessibleForFree": true,
+          "inLanguage": "en-NZ"
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://lottonz.jncrd.dev/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How does LottoNz Smart Picker generate numbers?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It analyses 1,874 historical NZ Lotto draws and offers two engines: a hybrid Gaussian (bell-curve) frequency-weighting engine, and a five-strategy engine (Hot Bursts, Sleeping Giants, Recent Momentum, Balanced Mix, Side Lean)."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can a lottery number generator improve my odds of winning?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Each NZ Lotto draw is statistically independent and every combination is equally likely. This tool is for entertainment and pattern exploration only; historical frequency does not predict future draws."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How many NZ Lotto draws does the tool analyse?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "1,874 historical New Zealand Lotto draws, updated periodically."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is LottoNz Smart Picker free?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes, it is completely free and requires no signup."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>
