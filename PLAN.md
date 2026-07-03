@@ -371,3 +371,140 @@ runs alone, last.
     - Write `api/tests/test_health.py` (or extend existing):
       - `test_health_returns_ok`: GET `/health` → 200, body has `status == "ok"`.
       - `test_health_includes_version`: body has `version` matching a semver pattern `\d+\.\d+\.\d+`.
+
+---
+
+## Live Strategy Filtering & Tab Consolidation
+
+> Decided (2026-07-03, revised after 3-way review — UX / system architecture / devil's advocate — on
+> 2026-07-03): collapse the 3-engine UI (Bell Curve / Strategy Blend / Live) down to 2 real tabs, both
+> backend-driven — "Bell Curve" and "Strategies". The Strategy Blend checklist (currently
+> client-side-only: `hot`/`recent`/`overdue`/`decay`/`random`, zero connection to the backend) adopts
+> the backend's 5 strategy ids (`burst_volatility`, `mean_reversion`, `momentum_carry`,
+> `balanced_hybrid`, `lean_bias`) as its underlying model and now filters which strategies
+> `/predict/strategies` and `/predict/strategies/weighted` return — but keeps **friendly display
+> copy**, not raw backend names (reviewers: jargon like "Balanced Hybrid" means nothing to a lottery
+> player; since the checklist now *is* the 5 backend ids, there's no lossy-mapping problem left, just a
+> naming choice). If the live API is unreachable, the app **silently falls back to the existing local
+> generator** (`generateNumbers`/`generateWithStrategies`, kept rather than deleted — reviewers flagged
+> removing tested, zero-dependency, always-works code as a net resilience downgrade with no clear
+> beneficiary) with a small "offline mode" indicator, rather than showing a dead-end error.
+
+Decisions locked in:
+- `strategies` + `count` both passed in the same request → `422` (reviewed and kept as-is).
+- Filtered results always returned in canonical engine order (`burst_volatility, mean_reversion,
+  momentum_carry, balanced_hybrid, lean_bias`), regardless of the order given in the query.
+- Duplicate names in `strategies` → `422`.
+- **Checklist labels:** friendly display copy (final wording TBD at implementation time, e.g.
+  "Hot Streak" for `momentum_carry`, "Sleeping Giants" for `mean_reversion`, etc.), mapped 1:1 to the
+  5 backend ids — not raw snake_case-derived names.
+- **API-down handling:** silent automatic fallback to the local generator + an "offline mode" UI
+  indicator — not a hard failure message. The local engine is kept, not deleted.
+
+### Backend
+
+- [x] **S1 — `strategies` query param + validation on `/predict/strategies`**
+  - Tests first (`api/tests/test_strategies.py`): valid subset (`strategies=momentum_carry,mean_reversion`)
+    → exactly those 2 sets, canonical order, ids renumbered 1-2; unknown name → 422 listing valid names;
+    duplicate name → 422; `strategies` + `count` together → 422; single strategy → 1 set; omitted
+    `strategies` → existing all-5-default behavior unchanged (keep existing test green); `strategies`
+    combined with `date_from` and with `seed` (filtered `seed=42` subset byte-identical to the
+    corresponding sets of an unfiltered `seed=42` call).
+  - Implement (amended per architecture review):
+    - Change `count` from `Query(5, ge=1, le=5)` to `Query(None, ge=1, le=5)` (a real default masks
+      "user passed nothing" vs "user passed 5" — required for the 422-on-both rule to be implementable
+      at all). Apply the `5` default only when neither `count` nor `strategies` is present.
+    - Add optional `strategies: str | None` comma-separated query param; validate against the 5
+      canonical names in `api/schemas.py`; reject unknown names and duplicates with 422.
+    - **Two call branches** in `api/services/strategies_service.py` — do not blanket-change the
+      no-filter path: when `strategies` is absent, keep today's `num_sets=count` call unchanged; only
+      when `strategies` is present, call with `num_sets=5` (all 5 must always be computed — the RNG is
+      threaded through a fixed call order per `research/src/core/prediction_engine.py:455-473`, skipping
+      desyncs seeded determinism) and filter the returned list afterward.
+    - Extract the filter-by-name + canonical-reorder + id-renumber logic into a shared
+      `filter_strategies(sets, requested) -> list[dict]` in `api/services/common.py` (both services need
+      identical logic — avoid duplicating it).
+    - Bump `api/__version__.py` (minor, semver — additive/backward-compatible change) and add the new
+      param to the docstring tables in `api/routers/strategies.py`.
+  - Acceptance: all new + existing tests green; filtered `seed=42` output matches the corresponding
+    subset of an unfiltered `seed=42` call (byte-identical determinism preserved); no-filter code path
+    provably unchanged (existing tests pass without modification).
+
+- [ ] **S2 — Same `strategies` param on `/predict/strategies/weighted`**
+  - Tests first (`api/tests/test_strategies_weighted.py`): identical test matrix to S1, run against the
+    weighted endpoint (constraint enforcement / `constraint_satisfied` fields unaffected by filtering).
+  - Implement: mirror S1's router/service/schema changes in `api/routers/strategies_weighted.py` and
+    `api/services/strategies_weighted_service.py`, reusing the shared `filter_strategies()` helper from
+    S1. **Insertion point matters**: filter immediately after `generate_prediction_sets` returns, before
+    `apply_lean_bias_override` and before the constraint-repair loop (`strategies_weighted_service.py`
+    ~lines 243-252) — otherwise the repair budget is wasted computing constraints for strategies about
+    to be discarded. Confirm via test that repair logic doesn't assume all 5 sibling sets exist (it
+    shouldn't — `_apply_constraints` appears per-set only — but verify with a filtered+constrained test
+    case rather than assuming).
+  - Acceptance: full API suite green (`cd <repo-root> && python -m pytest api/tests/ -q`).
+
+### Frontend
+
+- [ ] **S3 — Give the checklist friendly display copy over the 5 backend ids**
+  - Tests first: none required (label/type-only change); rely on `npx tsc --noEmit` to catch drift.
+  - Implement: replace `StrategyId` (`Frontend/src/types.ts`) with the existing `PredictionStrategy`
+    union (`burst_volatility`, `mean_reversion`, `momentum_carry`, `balanced_hybrid`, `lean_bias`) as the
+    underlying value; keep a separate friendly-label map (display name + description per id) rather than
+    showing the raw union values in the UI — reuse/evolve the existing checklist copy style (short name +
+    one-line description) rather than the engine's own docstring language. Keep the existing
+    per-item description panel pattern (App.tsx ~594-596) so users still see an explanation under each
+    checkbox.
+  - Acceptance: `npx tsc --noEmit` passes; checklist renders 5 friendly-named items backed by the 5
+    backend ids.
+
+- [ ] **S4 — Wire checklist selection into the live fetch, drop `count` when filtering, keep the UI honest about it**
+  - Tests first (`Frontend/src/dataService.test.ts`): the live-fetch function serializes
+    `selectedStrategies` as `strategies=a,b,c` in the query string; when `strategies` is present, `count`
+    is omitted from the request.
+  - Implement: extend `dataService.ts`'s live-fetch function to accept `strategies: PredictionStrategy[]`
+    and build the query accordingly; update `App.tsx`'s `handleGenerate` to pass `selectedStrategies`
+    instead of a `count` derived from `bulkCount` when filtering is active. UX fix: hide/disable the
+    bulk-count selector on the Strategies tab (it no longer applies) and show live-updating copy near the
+    checklist, e.g. "3 strategies selected → 3 tickets", so the ticket count isn't a silent surprise.
+  - Acceptance: Vitest green; manual check in `npm run dev` that selecting a subset of the checklist
+    returns only those strategies from the live API and the count copy updates live.
+
+- [ ] **S5 — Collapse to 2 tabs; retire the Live tab UI, keep the local engines as fallback (not deleted)**
+  - Tests first: confirm via `npx tsc --noEmit` that `EngineType` now has exactly 2 members and no dead
+    imports remain; existing Vitest coverage of `generateNumbers`/`generateWithStrategies` stays green
+    since these functions are kept, just repurposed.
+  - Implement: drop `'live'` from `EngineType`; remove the separate Live-tab UI section and the
+    `'strategy'` vs `'live'` branch distinction in `handleGenerate` (`App.tsx:138-174`) — both remaining
+    tabs ("Bell Curve", "Strategies") now call the backend by default. Do **not** delete `generateNumbers`
+    /`generateWithStrategies` — repurpose them as the fallback path used by S6.
+  - Acceptance: `npm run test && npx tsc --noEmit && npm run build` all green; no dead imports/unused
+    exports; local-generation functions still present and covered by tests.
+
+- [ ] **S6 — Silent fallback to local generation on API failure, with an "offline mode" indicator**
+  - Tests first (`Frontend/src/dataService.test.ts` or a component test): a failed/non-ok live fetch on
+    either tab results in `generateNumbers`/`generateWithStrategies` being called instead, producing a
+    valid ticket, with an "offline mode" flag set (surfaced in the UI as a small indicator, not a
+    blocking error).
+  - Implement: in `handleGenerate`, wrap the live fetch in a try path that falls back to the local
+    engine on failure/non-ok response; replace the current `liveError` hard-stop behavior with a
+    non-blocking "offline mode — showing locally generated numbers" indicator; keep a way to see the
+    underlying error in the console for debugging, but never dead-end the user.
+  - Acceptance: manually verified by stopping the API server and confirming both tabs still return
+    numbers, with the offline indicator visible; `npm run test` green.
+
+- [ ] **S7 — End-to-end verification**
+  - Verify (no new unit test — integration/manual per CLAUDE.md UI-change rule): run API + frontend dev
+    servers; exercise both tabs including a 2-of-5 strategy subset selection with live-updating count
+    copy; stop the API and confirm both tabs silently fall back to local generation with the offline
+    indicator, rather than failing.
+  - Acceptance: no regressions in existing results/history features; findings noted in STATUS.md.
+
+### Follow-up (out of scope for S1-S7, found during architecture review)
+
+- [ ] **H4 — Rate limiting is missing entirely on `/predict/strategies/weighted`**
+  - Found while reviewing S1/S2: `api/routers/strategies.py` has a `@limiter.limit(...)` decorator (per
+    H2); `api/routers/strategies_weighted.py` does not. H2 was checked off as covering "prediction
+    endpoints" but this endpoint is currently unprotected.
+  - Acceptance: `@limiter.limit("30/minute")` added to `/predict/strategies/weighted`; a
+    `test_rate_limiting.py` case covering it, mirroring the existing `/predict/weighted` /
+    `/predict/strategies` coverage.

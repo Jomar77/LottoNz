@@ -6,7 +6,7 @@ import pandas as pd
 from fastapi import HTTPException
 
 from api.config import MIN_DRAWS_FOR_DATE_FILTER
-from api.schemas import LeanType, StrategiesMetadata
+from api.schemas import CANONICAL_STRATEGY_NAMES, LeanType, StrategiesMetadata
 
 
 def filter_by_date_from(df: pd.DataFrame, date_from: str | None) -> pd.DataFrame:
@@ -50,6 +50,50 @@ def apply_lean_bias_override(sets: list[dict], df: pd.DataFrame, lean: LeanType)
         if s["strategy"] == "lean_bias":
             s["main"] = new_lean_main
             break
+
+
+def parse_strategies_param(strategies: str | None) -> list[str] | None:
+    """Parse and validate the comma-separated `strategies` query param.
+
+    Returns None when the param is omitted. Raises 422 on unknown or
+    duplicate strategy names.
+    """
+    if strategies is None:
+        return None
+
+    names = strategies.split(",")
+
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for n in names:
+        (duplicates if n in seen else seen).add(n)
+    if duplicates:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Duplicate strategy name(s) in 'strategies': {sorted(duplicates)}",
+        )
+
+    unknown = [n for n in names if n not in CANONICAL_STRATEGY_NAMES]
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Unknown strategy name(s) in 'strategies': {unknown}. "
+                f"Valid names: {list(CANONICAL_STRATEGY_NAMES)}"
+            ),
+        )
+    return names
+
+
+def filter_strategies(sets: list[dict], requested: list[str] | None) -> list[dict]:
+    """Filter strategy sets down to the requested names, preserving canonical order.
+
+    Returns sets unchanged when requested is None. `sets` is already produced
+    in canonical engine order, so a plain membership filter preserves it.
+    """
+    if requested is None:
+        return sets
+    return [s for s in sets if s["strategy"] in requested]
 
 
 def build_strategies_metadata(meta: dict, applied_filters: dict) -> StrategiesMetadata:

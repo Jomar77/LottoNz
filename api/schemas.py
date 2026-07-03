@@ -24,6 +24,15 @@ class SpreadType(str, Enum):
     mixed = "mixed"
 
 
+CANONICAL_STRATEGY_NAMES: tuple[str, ...] = (
+    "burst_volatility",
+    "mean_reversion",
+    "momentum_carry",
+    "balanced_hybrid",
+    "lean_bias",
+)
+
+
 # ---------------------------------------------------------------------------
 # /predict/weighted
 # ---------------------------------------------------------------------------
