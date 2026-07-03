@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import App from './App';
+import { fetchLotteryData, fetchStrategiesWeighted } from './dataService';
+import type { LotteryResult, PredictionsWeightedDocument } from './types';
+
+vi.mock('./dataService', () => ({
+  fetchLotteryData: vi.fn(),
+  fetchStrategiesWeighted: vi.fn(),
+}));
+
+function makeDraws(count: number): LotteryResult[] {
+  const draws: LotteryResult[] = [];
+  const d = new Date('2026-05-09T00:00:00Z');
+  for (let i = 0; i < count; i++) {
+    draws.push({ date: d.toISOString().slice(0, 10), numbers: [1, 2, 3, 4, 5, 6], powerball: 7 });
+    d.setUTCDate(d.getUTCDate() - 3);
+  }
+  return draws;
+}
+
+const DRAWS = makeDraws(150);
+
+const weightedDoc: PredictionsWeightedDocument = {
+  draw_reference: 151,
+  generated_at: '2026-07-04T00:00:00Z',
+  sets: [
+    {
+      id: 1,
+      strategy: 'burst_volatility',
+      main_numbers: [2, 5, 7, 11, 28, 35],
+      powerball: 3,
+      rationale: 'Test.',
+      constraint_satisfied: true,
+    },
+  ],
+  metadata: {
+    total_draws_analyzed: 150,
+    date_range: `${DRAWS[DRAWS.length - 1].date} to ${DRAWS[0].date}`,
+    uniformity_confirmed: true,
+    chi_square_p_main: 0.5,
+    chi_square_p_powerball: 0.5,
+    applied_filters: {
+      date_from: null,
+      lean: 'middle',
+      spread: 'wide',
+      consecutive: true,
+      enforcement: 'active',
+    },
+  },
+};
+
+async function renderOnStrategiesTab() {
+  render(<App />);
+  await screen.findByText('Latest Result');
+  fireEvent.click(screen.getByRole('button', { name: 'Strategies' }));
+}
+
+beforeEach(() => {
+  vi.mocked(fetchLotteryData).mockResolvedValue(DRAWS);
+  vi.mocked(fetchStrategiesWeighted).mockResolvedValue(weightedDoc);
+  localStorage.setItem('lotto_gdpr_dismissed', 'true');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('data-window date picker', () => {
+  it('renders on the Strategies tab but not on Bell Curve', async () => {
+    render(<App />);
+    await screen.findByText('Latest Result');
+    expect(screen.queryByLabelText(/history from/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Strategies' }));
+    expect(screen.getByLabelText(/history from/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bell Curve' }));
+    expect(screen.queryByLabelText(/history from/i)).not.toBeInTheDocument();
+  });
+
+  it('clamps min to the earliest draw and max to the 100th-most-recent draw', async () => {
+    await renderOnStrategiesTab();
+    const input = screen.getByLabelText(/history from/i);
+    expect(input).toHaveAttribute('min', DRAWS[DRAWS.length - 1].date);
+    expect(input).toHaveAttribute('max', DRAWS[99].date);
+  });
+
+  it('shows a live draw counter that updates with the selected date', async () => {
+    await renderOnStrategiesTab();
+    expect(screen.getByText('Using 150 of 150 draws')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/history from/i), {
+      target: { value: DRAWS[49].date },
+    });
+    expect(screen.getByText('Using 50 of 150 draws')).toBeInTheDocument();
+  });
+
+  it('passes the selected date to fetchStrategiesWeighted on Generate', async () => {
+    await renderOnStrategiesTab();
+    fireEvent.change(screen.getByLabelText(/history from/i), {
+      target: { value: DRAWS[99].date },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+
+    expect(fetchStrategiesWeighted).toHaveBeenCalledWith(
+      expect.objectContaining({ dateFrom: DRAWS[99].date })
+    );
+  });
+
+  it('omits dateFrom when no date is selected', async () => {
+    await renderOnStrategiesTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+
+    expect(fetchStrategiesWeighted).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetchStrategiesWeighted).mock.calls[0][0].dateFrom).toBeUndefined();
+  });
+});

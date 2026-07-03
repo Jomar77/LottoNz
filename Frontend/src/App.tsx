@@ -10,6 +10,12 @@ import { PrivacyModal } from './components/PrivacyModal';
 const ITEM_H = 48;
 const VISIBLE = 5;
 
+// Mirrors MIN_DRAWS_FOR_DATE_FILTER in api/config.py. The min/max bounds derived
+// from it are a best-effort client hint only — the backend's 422 is the real
+// guard, since the API dataset and the static results.json deploy independently
+// and can briefly disagree.
+const MIN_DRAWS_FOR_DATE_FILTER = 100;
+
 interface StrategyDef {
   id: PredictionStrategy;
   name: string;
@@ -117,6 +123,7 @@ function App() {
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveMeta, setLiveMeta] = useState<Array<{ strategy: string; constraintSatisfied: boolean } | null>>([]);
+  const [dateFrom, setDateFrom] = useState<string>('');
   const [preferences, setPreferences] = useState<GenerationPreferences>({
     spread: 'wide',
     leaning: 'middle',
@@ -223,6 +230,7 @@ function App() {
           spread: preferences.spread,
           consecutive: preferences.consecutive === 'yes',
           strategies: selectedStrategies,
+          ...(dateFrom ? { dateFrom } : {}),
         });
       } catch (err) {
         setLiveLoading(false);
@@ -287,6 +295,15 @@ function App() {
 
   const latestResult = data.length > 0 ? data[0] : null;
   const drumPadding = Math.floor(VISIBLE / 2) * ITEM_H;
+
+  // Draws are sorted newest-first, so the 100th most recent draw's date is the
+  // latest cutoff that still leaves MIN_DRAWS_FOR_DATE_FILTER draws. ISO dates
+  // compare correctly as strings.
+  const dateFromMin = data.length > 0 ? data[data.length - 1].date : undefined;
+  const dateFromMax = data.length >= MIN_DRAWS_FOR_DATE_FILTER
+    ? data[MIN_DRAWS_FOR_DATE_FILTER - 1].date
+    : undefined;
+  const drawsInWindow = dateFrom ? data.filter(d => d.date >= dateFrom).length : data.length;
 
   const activeDef = engine === 'strategy'
     ? STRATEGY_DEFS.find(d => selectedStrategies.includes(d.id)) ?? null
@@ -625,6 +642,32 @@ function App() {
                       Powered by the live 5-strategy prediction API. Check which strategies to include —
                       each selected strategy returns its own ticket, with your constraints enforced server-side.
                     </p>
+                    {/* Data window */}
+                    <div className="pb-3 border-b border-gray-200 flex flex-col gap-2">
+                      <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Data Window</span>
+                      <div className="flex items-center gap-3.5">
+                        <label
+                          htmlFor="date-from"
+                          className="w-28 flex-shrink-0 text-sm font-medium text-gray-700"
+                        >
+                          History from
+                        </label>
+                        <input
+                          id="date-from"
+                          type="date"
+                          value={dateFrom}
+                          onChange={e => setDateFrom(e.target.value)}
+                          min={dateFromMin}
+                          max={dateFromMax}
+                          aria-describedby="date-from-counter"
+                          className="flex-1 min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-highlight-blue focus:outline-none focus:ring-2 focus:ring-highlight-blue/20"
+                        />
+                      </div>
+                      <p id="date-from-counter" className="text-xs text-gray-500">
+                        Using {drawsInWindow} of {data.length} draws
+                      </p>
+                    </div>
+
                     <p className="text-xs font-semibold text-highlight-blue">
                       {selectedStrategies.length} {selectedStrategies.length === 1 ? 'strategy' : 'strategies'} selected → {selectedStrategies.length} {selectedStrategies.length === 1 ? 'ticket' : 'tickets'}
                     </p>
