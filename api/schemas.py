@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 
 # ---------------------------------------------------------------------------
@@ -28,15 +27,6 @@ class SpreadType(str, Enum):
 # ---------------------------------------------------------------------------
 # /predict/weighted
 # ---------------------------------------------------------------------------
-
-class WeightedParams(BaseModel):
-    count: int = Field(1, ge=1, le=20)
-    lean: LeanType = LeanType.middle
-    spread: SpreadType = SpreadType.mixed
-    consecutive: bool = False
-    mode: str = Field("classic", pattern="^(classic|temporal)$")
-    seed: int | None = None
-
 
 class Ticket(BaseModel):
     main_numbers: list[int] = Field(..., examples=[[3, 10, 18, 22, 31, 37]])
@@ -80,26 +70,6 @@ class WeightedResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # /predict/strategies
 # ---------------------------------------------------------------------------
-
-class StrategiesParams(BaseModel):
-    lean: LeanType = LeanType.middle
-    spread: SpreadType = SpreadType.mixed
-    consecutive: bool = False
-    date_from: str | None = None
-    count: int = Field(5, ge=1, le=5)
-    seed: int | None = None
-
-    @field_validator("date_from")
-    @classmethod
-    def validate_date_format(cls, v: str | None) -> str | None:
-        if v is None:
-            return v
-        try:
-            datetime.strptime(v, "%Y-%m-%d")
-        except ValueError:
-            raise ValueError("date_from must be YYYY-MM-DD")
-        return v
-
 
 class PredictionSetOut(BaseModel):
     id: int = Field(..., examples=[1])
