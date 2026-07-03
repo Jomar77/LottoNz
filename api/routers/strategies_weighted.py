@@ -1,7 +1,8 @@
 """GET /predict/strategies/weighted router."""
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 
+from api.limiter import limiter
 from api.schemas import LeanType, SpreadType, StrategiesWeightedResponse
 from api.services.strategies_weighted_service import generate_strategies_weighted
 
@@ -42,7 +43,10 @@ combinations better than others regardless of `strategies`/`count`. Unknown or d
 names return 422. Cannot be combined with `count` (422 if both are passed).
 """,
 )
+@limiter.limit("30/minute")
 def predict_strategies_weighted(
+    request: Request,
+    response: Response,
     lean: LeanType = Query(LeanType.middle, description="`left` = enforce ≥4 numbers ≤20, `right` = enforce ≥4 numbers >20, `middle` = no lean constraint"),
     spread: SpreadType = Query(SpreadType.mixed, description="`tight` = enforce max−min ≤ 20, `wide` = enforce max−min ≥ 20, `mixed` = no spread constraint"),
     consecutive: bool = Query(False, description="If `true`, enforce at least one consecutive pair per set; if `false`, enforce no consecutive pairs"),

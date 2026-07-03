@@ -10,6 +10,18 @@ def client():
     return TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def _reset_limiter():
+    """This module makes far more than 30 calls to the now-rate-limited
+    /predict/strategies/weighted; without a reset between tests the
+    process-global MemoryStorage counter leaks across test functions and
+    later tests see spurious 429s instead of 200s."""
+    from api.limiter import limiter
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
 def test_strategies_weighted_returns_200(client):
     r = client.get("/predict/strategies/weighted")
     assert r.status_code == 200
