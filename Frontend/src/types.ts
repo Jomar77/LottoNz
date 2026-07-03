@@ -91,22 +91,3 @@ export interface PredictionsWeightedDocument {
   };
 }
 
-// --- Live API response types (FastAPI /predict/weighted) ------------------
-
-export interface ApiTicket {
-  main_numbers: number[];
-  powerball: number;
-  spread: number;
-  lean: string;
-  has_consecutive: boolean;
-  constraint_satisfied: boolean;
-}
-
-export interface ApiWeightedResponse {
-  engine: string;
-  mode: string;
-  generated_at: string;
-  params: Record<string, unknown>;
-  tickets: ApiTicket[];
-  metadata: Record<string, unknown>;
-}
