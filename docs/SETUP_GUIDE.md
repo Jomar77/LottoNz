@@ -88,13 +88,13 @@ INFO - Scraper already ran recently. Skipping.
 
 #### 5a. Weekly Sunday 5 PM Task
 
-Right-click `setup_scheduler.bat` and select "Run as administrator" (or just double-click if you have permissions).
+Run `python scripts/run_scheduler.py` from an administrator terminal (or a regular terminal if you have permissions).
 
 This creates a Windows Task Scheduler task that runs every Sunday at 5:00 PM.
 
 #### 5b. Startup Catch-up Task
 
-Right-click `run_on_startup.bat` and select "Run as administrator".
+This task is created automatically by the same `python scripts/run_scheduler.py` command from step 5a.
 
 This creates a task that runs 2 minutes after PC startup to catch any missed scrapes.
 

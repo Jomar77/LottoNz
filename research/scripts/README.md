@@ -3,7 +3,7 @@
 Cross-platform automation scripts for LottoNZ backend.
 
 ## run_scheduler.py  
-**Modern replacement for setup_scheduler.bat and run_on_startup.bat**
+**The single script for both scheduled task setups (replaces the old batch-file-based setup)**
 
 ### What It Does
 
@@ -12,12 +12,12 @@ Creates **TWO** Windows scheduled tasks:
 1. **LottoNZ_Weekly_Scraper**
    - Runs every **Sunday at 5:00 PM**
    - Executes `src/Scrapers/scheduler.py`
-   - Same as `setup_scheduler.bat`
+   - Set up via `python scripts/run_scheduler.py`
 
 2. **LottoNZ_Startup_Check**
    - Runs at **PC startup** (2-minute delay)
    - Catches missed scrapes if PC was off on Sunday
-   - Same as `run_on_startup.bat`
+   - Set up via `python scripts/run_scheduler.py`
 
 ### Usage
 
@@ -34,10 +34,10 @@ python scripts/run_scheduler.py --help
 
 ### Comparison
 
-| Feature | .bat files | run_scheduler.py |
+| Feature | .bat files (removed) | run_scheduler.py |
 |---------|-----------|------------------|
-| **Weekly Task** | ✅ setup_scheduler.bat | ✅ setup_windows_weekly_task() |
-| **Startup Task** | ✅ run_on_startup.bat | ✅ setup_windows_startup_task() |
+| **Weekly Task** | ✅ was setup_scheduler.bat | ✅ setup_windows_weekly_task() |
+| **Startup Task** | ✅ was run_on_startup.bat | ✅ setup_windows_startup_task() |
 | **Run Now** | ❌ Must run task manually | ✅ --now flag |
 | **Cross-platform** | ❌ Windows only | ✅ Ready for macOS/Linux |
 | **Error handling** | ⚠️ Basic | ✅ Better error messages |
@@ -95,11 +95,7 @@ schtasks /delete /tn LottoNZ_Startup_Check /f
    python scripts/run_scheduler.py --now
    ```
 
-4. **Delete old .bat files** (after confirming Python version works):
-   ```bash
-   del Scripts\setup_scheduler.bat
-   del Scripts\run_on_startup.bat
-   ```
+4. **Old .bat files have been removed** — `python scripts/run_scheduler.py` is now the only supported setup path.
 
 ### Why Replace .bat Files?
 
