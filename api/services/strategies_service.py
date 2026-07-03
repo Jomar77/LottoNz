@@ -9,10 +9,9 @@ from api.schemas import (
     LeanType,
     PredictionSetOut,
     SpreadType,
-    StrategiesMetadata,
     StrategiesResponse,
 )
-from api.services.common import filter_by_date_from
+from api.services.common import apply_lean_bias_override, build_strategies_metadata, filter_by_date_from
 
 
 def generate_strategies(
@@ -26,7 +25,6 @@ def generate_strategies(
     from src.core.prediction_engine import (
         format_output,
         generate_prediction_sets,
-        generate_lean_set,
     )
 
     df, _ = get_data()
@@ -40,13 +38,7 @@ def generate_strategies(
     sets = generate_prediction_sets(df, num_sets=count, seed=seed)
 
     # Override lean_bias direction with caller's lean param (when not middle).
-    if lean != LeanType.middle:
-        lean_direction = lean.value  # "left" or "right"
-        new_lean_main = generate_lean_set(df, lean_direction=lean_direction)
-        for s in sets:
-            if s["strategy"] == "lean_bias":
-                s["main"] = new_lean_main
-                break
+    apply_lean_bias_override(sets, df, lean)
 
     doc = format_output(sets=sets, df=df)
 
@@ -61,7 +53,6 @@ def generate_strategies(
         for s in doc["sets"]
     ]
 
-    meta = doc["metadata"]
     applied: dict = {
         "date_from": date_from,
         "lean": lean.value,
@@ -73,12 +64,5 @@ def generate_strategies(
         draw_reference=doc["draw_reference"],
         generated_at=doc["generated_at"],
         sets=out_sets,
-        metadata=StrategiesMetadata(
-            total_draws_analyzed=meta["total_draws_analyzed"],
-            date_range=meta["date_range"],
-            uniformity_confirmed=meta["uniformity_confirmed"],
-            chi_square_p_main=meta["chi_square_p_main"],
-            chi_square_p_powerball=meta["chi_square_p_powerball"],
-            applied_filters=applied,
-        ),
+        metadata=build_strategies_metadata(doc["metadata"], applied),
     )

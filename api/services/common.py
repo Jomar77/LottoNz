@@ -6,6 +6,7 @@ import pandas as pd
 from fastapi import HTTPException
 
 from api.config import MIN_DRAWS_FOR_DATE_FILTER
+from api.schemas import LeanType, StrategiesMetadata
 
 
 def filter_by_date_from(df: pd.DataFrame, date_from: str | None) -> pd.DataFrame:
@@ -31,3 +32,33 @@ def filter_by_date_from(df: pd.DataFrame, date_from: str | None) -> pd.DataFrame
             ),
         )
     return df_filtered
+
+
+def apply_lean_bias_override(sets: list[dict], df: pd.DataFrame, lean: LeanType) -> None:
+    """Override the lean_bias strategy set's main numbers per the caller's lean param.
+
+    No-op when lean is middle. Mutates sets in place, matching the strategy sets'
+    existing mutable-dict convention.
+    """
+    if lean == LeanType.middle:
+        return
+
+    from src.core.prediction_engine import generate_lean_set
+
+    new_lean_main = generate_lean_set(df, lean_direction=lean.value)
+    for s in sets:
+        if s["strategy"] == "lean_bias":
+            s["main"] = new_lean_main
+            break
+
+
+def build_strategies_metadata(meta: dict, applied_filters: dict) -> StrategiesMetadata:
+    """Build a StrategiesMetadata from prediction_engine's format_output() metadata dict."""
+    return StrategiesMetadata(
+        total_draws_analyzed=meta["total_draws_analyzed"],
+        date_range=meta["date_range"],
+        uniformity_confirmed=meta["uniformity_confirmed"],
+        chi_square_p_main=meta["chi_square_p_main"],
+        chi_square_p_powerball=meta["chi_square_p_powerball"],
+        applied_filters=applied_filters,
+    )

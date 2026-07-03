@@ -16,10 +16,13 @@ from api.schemas import (
     LeanType,
     PredictionSetWeightedOut,
     SpreadType,
-    StrategiesMetadata,
     StrategiesWeightedResponse,
 )
-from api.services.common import filter_by_date_from
+from api.services.common import (
+    apply_lean_bias_override,
+    build_strategies_metadata,
+    filter_by_date_from,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -223,7 +226,6 @@ def generate_strategies_weighted(
     from src.core.prediction_engine import (
         calculate_frequencies,
         format_output,
-        generate_lean_set,
         generate_prediction_sets,
     )
 
@@ -233,12 +235,7 @@ def generate_strategies_weighted(
 
     sets = generate_prediction_sets(df, num_sets=count, seed=seed)
 
-    if lean != LeanType.middle:
-        new_lean_main = generate_lean_set(df, lean_direction=lean.value)
-        for s in sets:
-            if s["strategy"] == "lean_bias":
-                s["main"] = new_lean_main
-                break
+    apply_lean_bias_override(sets, df, lean)
 
     # Overall historical frequency used as per-number importance score.
     scores: dict[int, float] = {k: float(v) for k, v in calculate_frequencies(df).items()}
@@ -268,7 +265,6 @@ def generate_strategies_weighted(
         for i, doc_s in enumerate(doc["sets"])
     ]
 
-    meta = doc["metadata"]
     applied: dict = {
         "date_from": date_from,
         "lean": lean.value,
@@ -281,12 +277,5 @@ def generate_strategies_weighted(
         draw_reference=doc["draw_reference"],
         generated_at=doc["generated_at"],
         sets=out_sets,
-        metadata=StrategiesMetadata(
-            total_draws_analyzed=meta["total_draws_analyzed"],
-            date_range=meta["date_range"],
-            uniformity_confirmed=meta["uniformity_confirmed"],
-            chi_square_p_main=meta["chi_square_p_main"],
-            chi_square_p_powerball=meta["chi_square_p_powerball"],
-            applied_filters=applied,
-        ),
+        metadata=build_strategies_metadata(doc["metadata"], applied),
     )
