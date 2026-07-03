@@ -7,13 +7,11 @@
  * not present in these files is invisible to them.
  */
 
-import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-
-const read = (rel: string): string =>
-  readFileSync(new URL(rel, import.meta.url), 'utf-8');
-
-const indexHtml = read('../index.html');
+import indexHtml from '../index.html?raw';
+import robotsTxt from '../public/robots.txt?raw';
+import llmsTxt from '../public/llms.txt?raw';
+import sitemap from '../public/sitemap.xml?raw';
 
 /** Extract content of a <meta> tag by property= or name= attribute. */
 function metaContent(html: string, attr: 'property' | 'name', key: string): string | null {
@@ -122,5 +120,57 @@ describe('index.html — JSON-LD structured data', () => {
     expect(faq.mainEntity!.length).toBeGreaterThanOrEqual(4);
     const answers = faq.mainEntity!.map((q) => q.acceptedAnswer.text).join(' ');
     expect(answers).toContain('statistically independent');
+  });
+});
+
+describe('robots.txt — AI crawler stance', () => {
+
+  it('allows all user agents', () => {
+    expect(robotsTxt).toMatch(/User-agent: \*\r?\nAllow: \//);
+  });
+
+  it.each([
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'PerplexityBot',
+    'Google-Extended',
+  ])('explicitly allows %s', (bot) => {
+    expect(robotsTxt).toMatch(new RegExp(`User-agent: ${bot}\\r?\\nAllow: /`));
+  });
+
+  it('points at the sitemap', () => {
+    expect(robotsTxt).toContain('Sitemap: https://lottonz.jncrd.dev/sitemap.xml');
+  });
+});
+
+describe('llms.txt — AI curation file', () => {
+
+  it('starts with the site name as an H1', () => {
+    expect(llmsTxt.startsWith('# LottoNz Smart Picker')).toBe(true);
+  });
+
+  it('describes the five strategies and the disclaimer', () => {
+    for (const s of ['Hot Bursts', 'Sleeping Giants', 'Recent Momentum', 'Balanced Mix', 'Side Lean']) {
+      expect(llmsTxt).toContain(s);
+    }
+    expect(llmsTxt).toContain('does not predict');
+  });
+
+  it('links the canonical URL', () => {
+    expect(llmsTxt).toContain('https://lottonz.jncrd.dev/');
+  });
+});
+
+describe('sitemap.xml', () => {
+
+  it('has a well-formed lastmod date', () => {
+    expect(sitemap).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+  });
+
+  it('lists the canonical root URL', () => {
+    expect(sitemap).toContain('<loc>https://lottonz.jncrd.dev/</loc>');
   });
 });
