@@ -8,10 +8,6 @@ with constraint_satisfied=False (best-effort, mirrors /predict/weighted behaviou
 
 from __future__ import annotations
 
-import pandas as pd
-from fastapi import HTTPException
-
-from api.config import MIN_DRAWS_FOR_DATE_FILTER
 from api.constraints import check_consecutive as _is_consecutive_ok
 from api.constraints import check_lean as _is_lean_ok
 from api.constraints import check_spread as _is_spread_ok
@@ -23,6 +19,7 @@ from api.schemas import (
     StrategiesMetadata,
     StrategiesWeightedResponse,
 )
+from api.services.common import filter_by_date_from
 
 
 # ---------------------------------------------------------------------------
@@ -232,21 +229,7 @@ def generate_strategies_weighted(
 
     df, _ = get_data()
 
-    if date_from is not None:
-        try:
-            cutoff = pd.Timestamp(date_from)
-        except Exception:
-            raise HTTPException(status_code=422, detail=f"date_from={date_from!r} is not a valid date (use YYYY-MM-DD).")
-        df_filtered = df[df["date"] >= cutoff].reset_index(drop=True)
-        if len(df_filtered) < MIN_DRAWS_FOR_DATE_FILTER:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"date_from={date_from!r} leaves only {len(df_filtered)} draws. "
-                    f"Minimum is {MIN_DRAWS_FOR_DATE_FILTER}."
-                ),
-            )
-        df = df_filtered
+    df = filter_by_date_from(df, date_from)
 
     sets = generate_prediction_sets(df, num_sets=count, seed=seed)
 

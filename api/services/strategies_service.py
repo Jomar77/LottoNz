@@ -4,10 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-import pandas as pd
-from fastapi import HTTPException
-
-from api.config import MIN_DRAWS_FOR_DATE_FILTER
 from api.deps import get_data
 from api.schemas import (
     LeanType,
@@ -16,6 +12,7 @@ from api.schemas import (
     StrategiesMetadata,
     StrategiesResponse,
 )
+from api.services.common import filter_by_date_from
 
 
 def generate_strategies(
@@ -35,21 +32,7 @@ def generate_strategies(
     df, _ = get_data()
 
     # Apply date filter if requested.
-    if date_from is not None:
-        try:
-            cutoff = pd.Timestamp(date_from)
-        except Exception:
-            raise HTTPException(status_code=422, detail=f"date_from={date_from!r} is not a valid date (use YYYY-MM-DD).")
-        df_filtered = df[df["date"] >= cutoff].reset_index(drop=True)
-        if len(df_filtered) < MIN_DRAWS_FOR_DATE_FILTER:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"date_from={date_from!r} leaves only {len(df_filtered)} draws. "
-                    f"Minimum is {MIN_DRAWS_FOR_DATE_FILTER}."
-                ),
-            )
-        df = df_filtered
+    df = filter_by_date_from(df, date_from)
 
     # Use a fresh random seed (not fixed) when none supplied → guarantees
     # output differs from the static predictions.json which uses seed=None
