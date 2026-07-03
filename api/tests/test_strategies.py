@@ -155,3 +155,22 @@ def test_strategies_omitted_default_behavior_unchanged(client):
     assert len(body["sets"]) == 5
     names = {s["strategy"] for s in body["sets"]}
     assert names == {"burst_volatility", "mean_reversion", "momentum_carry", "balanced_hybrid", "lean_bias"}
+
+
+def test_strategies_filter_trims_whitespace_around_names(client):
+    r = client.get("/predict/strategies?strategies=momentum_carry, mean_reversion")
+    assert r.status_code == 200
+    names = {s["strategy"] for s in r.json()["sets"]}
+    assert names == {"momentum_carry", "mean_reversion"}
+
+
+def test_strategies_filter_applied_filters_echoes_canonical_order(client):
+    body = client.get("/predict/strategies?strategies=lean_bias,burst_volatility").json()
+    assert body["metadata"]["applied_filters"]["strategies"] == ["burst_volatility", "lean_bias"]
+    assert [s["strategy"] for s in body["sets"]] == ["burst_volatility", "lean_bias"]
+
+
+def test_strategies_filter_unknown_name_reported_even_when_duplicated(client):
+    r = client.get("/predict/strategies?strategies=not_a_real_strategy,not_a_real_strategy")
+    assert r.status_code == 422
+    assert "unknown" in r.json()["detail"].lower()

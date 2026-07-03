@@ -61,17 +61,7 @@ def parse_strategies_param(strategies: str | None) -> list[str] | None:
     if strategies is None:
         return None
 
-    names = strategies.split(",")
-
-    seen: set[str] = set()
-    duplicates: set[str] = set()
-    for n in names:
-        (duplicates if n in seen else seen).add(n)
-    if duplicates:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Duplicate strategy name(s) in 'strategies': {sorted(duplicates)}",
-        )
+    names = [n.strip() for n in strategies.split(",")]
 
     unknown = [n for n in names if n not in CANONICAL_STRATEGY_NAMES]
     if unknown:
@@ -82,7 +72,23 @@ def parse_strategies_param(strategies: str | None) -> list[str] | None:
                 f"Valid names: {list(CANONICAL_STRATEGY_NAMES)}"
             ),
         )
-    return names
+
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for n in names:
+        (duplicates if n in seen else seen).add(n)
+    if duplicates:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Duplicate strategy name(s) in 'strategies': {sorted(duplicates)}. "
+                f"Valid names: {list(CANONICAL_STRATEGY_NAMES)}"
+            ),
+        )
+
+    # Return in canonical order so this echoes back consistently with the
+    # canonically-ordered `sets` in the response (not the caller's request order).
+    return [n for n in CANONICAL_STRATEGY_NAMES if n in names]
 
 
 def filter_strategies(sets: list[dict], requested: list[str] | None) -> list[dict]:

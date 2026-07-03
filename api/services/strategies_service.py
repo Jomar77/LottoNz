@@ -45,7 +45,11 @@ def generate_strategies(
     if requested is not None and count is not None:
         raise HTTPException(
             status_code=422,
-            detail="Cannot pass both 'strategies' and 'count' in the same request.",
+            detail=(
+                "Cannot pass both 'strategies' and 'count' in the same request. "
+                "Use 'strategies' to select specific strategy names, or 'count' to limit "
+                "how many of the default 5 are returned — not both."
+            ),
         )
 
     # When filtering by name, all 5 strategies must still be computed (the RNG is
