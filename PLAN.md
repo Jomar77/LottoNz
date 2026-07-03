@@ -445,7 +445,7 @@ Decisions locked in:
 
 ### Frontend
 
-- [ ] **S3 — Give the checklist friendly display copy over the 5 backend ids**
+- [x] **S3 — Give the checklist friendly display copy over the 5 backend ids**
   - Tests first: none required (label/type-only change); rely on `npx tsc --noEmit` to catch drift.
   - Implement: replace `StrategyId` (`Frontend/src/types.ts`) with the existing `PredictionStrategy`
     union (`burst_volatility`, `mean_reversion`, `momentum_carry`, `balanced_hybrid`, `lean_bias`) as the

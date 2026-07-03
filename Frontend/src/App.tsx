@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback, ChangeEvent } from 'react';
-import { Search, Sparkles, TrendingUp, Settings, Pencil, Flame, Zap, RotateCcw, Atom, Shuffle, Loader2, AlertTriangle, Wifi } from 'lucide-react';
+import { Search, Sparkles, TrendingUp, Settings, Pencil, Flame, Zap, RotateCcw, Atom, Shuffle, ArrowLeftRight, Loader2, AlertTriangle, Wifi } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { fetchLotteryData, fetchStrategiesWeighted } from './dataService';
 import { findHistoricalMatch, generateNumbers, generateWithStrategies } from './utils';
-import type { LotteryResult, GenerationPreferences, GeneratedNumbers, StrategyId, EngineType } from './types';
+import type { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionStrategy, EngineType } from './types';
 import { CookieBanner } from './components/CookieBanner';
 import { PrivacyModal } from './components/PrivacyModal';
 
@@ -11,19 +11,20 @@ const ITEM_H = 48;
 const VISIBLE = 5;
 
 interface StrategyDef {
-  id: StrategyId;
+  id: PredictionStrategy;
   name: string;
   desc: string;
   color: string;
   Icon: LucideIcon;
 }
 
+// Canonical engine order (matches the live API's fixed strategy order).
 const STRATEGY_DEFS: StrategyDef[] = [
-  { id: 'hot',     name: 'Hot Streak',   desc: 'Leans on the most-drawn balls across all historical draws.', color: '#fe8302', Icon: Flame },
-  { id: 'recent',  name: 'Recent Form',  desc: 'Recency-weighted — the last year of draws dominates.',       color: '#0190d6', Icon: Zap },
-  { id: 'overdue', name: 'Overdue',      desc: 'Targets the cold balls that are statistically due.',          color: '#329c52', Icon: RotateCcw },
-  { id: 'decay',   name: 'Decay Sample', desc: '40 exponential sources — the 6 fastest emissions win.',       color: '#9785b8', Icon: Atom },
-  { id: 'random',  name: 'Pure Random',  desc: 'Crypto quick pick — every ball equally likely.',              color: '#6b7280', Icon: Shuffle },
+  { id: 'burst_volatility', name: 'Hot Bursts',     desc: 'Numbers on a hot streak right now — high variability, active in the last 30 draws.', color: '#fe8302', Icon: Flame },
+  { id: 'mean_reversion',   name: 'Sleeping Giants', desc: 'The coldest numbers — furthest below their long-run average appearance rate.',        color: '#329c52', Icon: RotateCcw },
+  { id: 'momentum_carry',   name: 'Recent Momentum', desc: 'The most frequent numbers over the last 30 draws.',                                    color: '#0190d6', Icon: Zap },
+  { id: 'balanced_hybrid',  name: 'Balanced Mix',    desc: 'A seeded blend of hot, cold, and neutral numbers in one ticket.',                       color: '#9785b8', Icon: Atom },
+  { id: 'lean_bias',        name: 'Lean Bias',       desc: 'Favors whichever half of the range (1-20 or 21-40) has dominated the past year.',       color: '#6b7280', Icon: ArrowLeftRight },
 ];
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -79,7 +80,7 @@ function App() {
   const [manualNumbers, setManualNumbers] = useState('');
   const [manualCheckMessage, setManualCheckMessage] = useState<string | null>(null);
   const [engine, setEngine] = useState<EngineType>('gaussian');
-  const [selectedStrategies, setSelectedStrategies] = useState<StrategyId[]>(['hot']);
+  const [selectedStrategies, setSelectedStrategies] = useState<PredictionStrategy[]>(['burst_volatility']);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveMeta, setLiveMeta] = useState<Array<{ strategy: string; constraintSatisfied: boolean } | null>>([]);
@@ -169,7 +170,7 @@ function App() {
     setShowPickerModal(false);
   };
 
-  const toggleStrategy = (id: StrategyId) => {
+  const toggleStrategy = (id: PredictionStrategy) => {
     setSelectedStrategies(prev =>
       prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
     );

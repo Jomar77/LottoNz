@@ -15,7 +15,6 @@ export interface GenerationPreferences {
 }
 
 export type EngineType = 'gaussian' | 'strategy' | 'live';
-export type StrategyId = 'hot' | 'recent' | 'overdue' | 'decay' | 'random';
 
 export interface GeneratedNumbers {
   numbers: number[];
