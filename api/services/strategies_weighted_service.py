@@ -8,6 +8,8 @@ with constraint_satisfied=False (best-effort, mirrors /predict/weighted behaviou
 
 from __future__ import annotations
 
+from fastapi import HTTPException
+
 from api.constraints import check_consecutive as _is_consecutive_ok
 from api.constraints import check_lean as _is_lean_ok
 from api.constraints import check_spread as _is_spread_ok
@@ -22,6 +24,8 @@ from api.services.common import (
     apply_lean_bias_override,
     build_strategies_metadata,
     filter_by_date_from,
+    filter_strategies,
+    parse_strategies_param,
 )
 
 
@@ -220,8 +224,9 @@ def generate_strategies_weighted(
     spread: SpreadType,
     consecutive: bool,
     date_from: str | None,
-    count: int,
+    count: int | None,
     seed: int | None,
+    strategies: str | None = None,
 ) -> StrategiesWeightedResponse:
     from src.core.prediction_engine import (
         calculate_frequencies,
@@ -233,7 +238,24 @@ def generate_strategies_weighted(
 
     df = filter_by_date_from(df, date_from)
 
-    sets = generate_prediction_sets(df, num_sets=count, seed=seed)
+    requested = parse_strategies_param(strategies)
+    if requested is not None and count is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Cannot pass both 'strategies' and 'count' in the same request. "
+                "Use 'strategies' to select specific strategy names, or 'count' to limit "
+                "how many of the default 5 are returned — not both."
+            ),
+        )
+
+    # All 5 strategies must still be computed when filtering (fixed RNG call
+    # order preserves seeded determinism) — filter the list afterward, before
+    # the constraint-repair loop so it isn't wasted on discarded strategies.
+    num_sets = 5 if requested is not None else (count if count is not None else 5)
+
+    sets = generate_prediction_sets(df, num_sets=num_sets, seed=seed)
+    sets = filter_strategies(sets, requested)
 
     apply_lean_bias_override(sets, df, lean)
 
@@ -271,6 +293,7 @@ def generate_strategies_weighted(
         "spread": spread.value,
         "consecutive": consecutive,
         "enforcement": "active",
+        "strategies": requested,
     }
 
     return StrategiesWeightedResponse(

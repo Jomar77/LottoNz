@@ -155,3 +155,75 @@ def test_strategies_weighted_lean_override_affects_lean_bias(client):
     lean_set = next(s for s in body["sets"] if s["strategy"] == "lean_bias")
     right_count = sum(1 for n in lean_set["main_numbers"] if n > 20)
     assert right_count >= 4, f"lean=right lean_bias should favour >20: {lean_set['main_numbers']}"
+
+
+def test_strategies_weighted_filter_returns_requested_subset_in_canonical_order(client):
+    body = client.get("/predict/strategies/weighted?strategies=momentum_carry,mean_reversion").json()
+    names = [s["strategy"] for s in body["sets"]]
+    assert names == ["mean_reversion", "momentum_carry"]
+    assert [s["id"] for s in body["sets"]] == [1, 2]
+
+
+def test_strategies_weighted_filter_single_strategy(client):
+    body = client.get("/predict/strategies/weighted?strategies=lean_bias").json()
+    assert len(body["sets"]) == 1
+    assert body["sets"][0]["strategy"] == "lean_bias"
+    assert body["sets"][0]["id"] == 1
+
+
+def test_strategies_weighted_filter_unknown_name_returns_422(client):
+    r = client.get("/predict/strategies/weighted?strategies=not_a_real_strategy")
+    assert r.status_code == 422
+
+
+def test_strategies_weighted_filter_duplicate_name_returns_422(client):
+    r = client.get("/predict/strategies/weighted?strategies=lean_bias,lean_bias")
+    assert r.status_code == 422
+
+
+def test_strategies_weighted_filter_and_count_together_returns_422(client):
+    r = client.get("/predict/strategies/weighted?strategies=lean_bias&count=1")
+    assert r.status_code == 422
+
+
+def test_strategies_weighted_filter_with_date_from(client):
+    body = client.get("/predict/strategies/weighted?strategies=mean_reversion&date_from=2020-01-01").json()
+    assert len(body["sets"]) == 1
+    assert body["sets"][0]["strategy"] == "mean_reversion"
+
+
+def test_strategies_weighted_filter_applied_filters_echoes_canonical_order(client):
+    body = client.get("/predict/strategies/weighted?strategies=lean_bias,burst_volatility").json()
+    assert body["metadata"]["applied_filters"]["strategies"] == ["burst_volatility", "lean_bias"]
+    assert [s["strategy"] for s in body["sets"]] == ["burst_volatility", "lean_bias"]
+
+
+def test_strategies_weighted_filter_preserves_seed_determinism(client):
+    r1 = client.get("/predict/strategies/weighted?strategies=momentum_carry,lean_bias&seed=42").json()
+    r2 = client.get("/predict/strategies/weighted?strategies=momentum_carry,lean_bias&seed=42").json()
+    assert r1["sets"] == r2["sets"]
+
+    full = client.get("/predict/strategies/weighted?seed=42").json()
+    full_by_name = {s["strategy"]: s for s in full["sets"]}
+    for s in r1["sets"]:
+        expected = full_by_name[s["strategy"]]
+        assert s["main_numbers"] == expected["main_numbers"]
+        assert s["powerball"] == expected["powerball"]
+        assert s["rationale"] == expected["rationale"]
+        assert s["constraint_satisfied"] == expected["constraint_satisfied"]
+
+
+def test_strategies_weighted_filter_still_enforces_constraints(client):
+    """A constrained subset request must still run the repair loop per set."""
+    body = client.get("/predict/strategies/weighted?strategies=lean_bias&lean=right").json()
+    s = body["sets"][0]
+    if s["constraint_satisfied"]:
+        right_count = sum(1 for n in s["main_numbers"] if n > 20)
+        assert right_count >= 4, f"lean=right filtered lean_bias should favour >20: {s['main_numbers']}"
+
+
+def test_strategies_weighted_omitted_default_behavior_unchanged(client):
+    body = client.get("/predict/strategies/weighted").json()
+    assert len(body["sets"]) == 5
+    names = {s["strategy"] for s in body["sets"]}
+    assert names == {"burst_volatility", "mean_reversion", "momentum_carry", "balanced_hybrid", "lean_bias"}

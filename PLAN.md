@@ -430,7 +430,7 @@ Decisions locked in:
     subset of an unfiltered `seed=42` call (byte-identical determinism preserved); no-filter code path
     provably unchanged (existing tests pass without modification).
 
-- [ ] **S2 — Same `strategies` param on `/predict/strategies/weighted`**
+- [x] **S2 — Same `strategies` param on `/predict/strategies/weighted`**
   - Tests first (`api/tests/test_strategies_weighted.py`): identical test matrix to S1, run against the
     weighted endpoint (constraint enforcement / `constraint_satisfied` fields unaffected by filtering).
   - Implement: mirror S1's router/service/schema changes in `api/routers/strategies_weighted.py` and

@@ -32,6 +32,11 @@ constraints *or* reports `constraint_satisfied: false` (best-effort, mirrors
 
 `metadata.applied_filters.enforcement` is always `"active"` to distinguish this
 endpoint from the advisory `/predict/strategies` response.
+
+**`strategies`** — comma-separated subset of the 5 names above (e.g.
+`strategies=momentum_carry,lean_bias`) to return only those sets, renumbered `id` 1..n
+in canonical order. Constraint enforcement still runs per-set as normal. Unknown or
+duplicate names return 422. Cannot be combined with `count` (422 if both are passed).
 """,
 )
 def predict_strategies_weighted(
@@ -43,8 +48,9 @@ def predict_strategies_weighted(
         description="Analyze only draws on/after this date (`YYYY-MM-DD`). Minimum 100 draws must remain.",
         examples=["2023-01-01"],
     ),
-    count: int = Query(5, ge=1, le=5, description="Number of strategy sets to return (1–5)"),
+    count: int | None = Query(None, ge=1, le=5, description="Number of strategy sets to return (1–5). Defaults to 5. Cannot be combined with `strategies`."),
     seed: int | None = Query(None, description="Integer RNG seed for the `balanced_hybrid` and `lean_bias` powerball steps"),
+    strategies: str | None = Query(None, description="Comma-separated subset of strategy names to return. Cannot be combined with `count`.", examples=["momentum_carry,lean_bias"]),
 ) -> StrategiesWeightedResponse:
     return generate_strategies_weighted(
         lean=lean,
@@ -53,4 +59,5 @@ def predict_strategies_weighted(
         date_from=date_from,
         count=count,
         seed=seed,
+        strategies=strategies,
     )
