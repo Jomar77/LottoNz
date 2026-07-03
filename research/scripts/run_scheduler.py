@@ -11,7 +11,7 @@ def setup_windows_monthly_task():
     """Setup Windows Task Scheduler for monthly runs"""
     backend_dir = Path(__file__).parent.parent
     python_exe = sys.executable
-    scheduler_script = backend_dir / "src" / "Scrapers" / "scheduler.py"
+    scheduler_script = backend_dir / "src" / "scrapers" / "scheduler.py"
 
     if not scheduler_script.exists():
         print(f"❌ Scheduler script not found: {scheduler_script}")
@@ -44,7 +44,7 @@ def setup_windows_startup_task():
     """Setup Windows Task Scheduler for startup check"""
     backend_dir = Path(__file__).parent.parent
     python_exe = sys.executable
-    scheduler_script = backend_dir / "src" / "Scrapers" / "scheduler.py"
+    scheduler_script = backend_dir / "src" / "scrapers" / "scheduler.py"
     
     if not scheduler_script.exists():
         print(f"❌ Scheduler script not found: {scheduler_script}")
@@ -128,7 +128,7 @@ def setup_linux_cron():
 def run_scraper_now():
     """Run the scraper immediately (for testing)"""
     backend_dir = Path(__file__).parent.parent
-    scheduler_script = backend_dir / "src" / "Scrapers" / "scheduler.py"
+    scheduler_script = backend_dir / "src" / "scrapers" / "scheduler.py"
     
     if not scheduler_script.exists():
         print(f"❌ Scheduler script not found: {scheduler_script}")
