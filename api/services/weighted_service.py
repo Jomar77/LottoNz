@@ -7,41 +7,9 @@ from datetime import datetime, timezone
 import numpy as np
 
 from api.config import MAX_REJECTION_ATTEMPTS
+from api.constraints import check_consecutive, check_lean, check_spread, classify_lean
 from api.deps import get_data
 from api.schemas import LeanType, SpreadType, Ticket, WeightedResponse
-
-
-def _classify_lean(numbers: list[int]) -> str:
-    left = sum(1 for n in numbers if n <= 20)
-    if left >= 4:
-        return "left"
-    if left <= 2:
-        return "right"
-    return "middle"
-
-
-def _check_lean(numbers: list[int], lean: LeanType) -> bool:
-    left = sum(1 for n in numbers if n <= 20)
-    if lean == LeanType.left:
-        return left >= 4
-    if lean == LeanType.right:
-        return left <= 2
-    return True  # middle: any balance accepted
-
-
-def _check_spread(numbers: list[int], spread: SpreadType) -> bool:
-    s = max(numbers) - min(numbers)
-    if spread == SpreadType.tight:
-        return s <= 20
-    if spread == SpreadType.wide:
-        return s >= 20
-    return True
-
-
-def _check_consecutive(numbers: list[int], want_consecutive: bool) -> bool:
-    s = sorted(numbers)
-    has = any(s[i + 1] - s[i] == 1 for i in range(len(s) - 1))
-    return has if want_consecutive else not has
 
 
 def generate_weighted(
@@ -81,7 +49,7 @@ def generate_weighted(
             numbers, powerball = decay_draw(lam_main, lam_pb, rng)
             if not is_historically_unique(numbers, hist):
                 continue
-            if _check_lean(numbers, lean) and _check_spread(numbers, spread) and _check_consecutive(numbers, consecutive):
+            if check_lean(numbers, lean) and check_spread(numbers, spread) and check_consecutive(numbers, consecutive):
                 best = (numbers, powerball)
                 satisfied = True
                 break
@@ -96,7 +64,7 @@ def generate_weighted(
                 main_numbers=s,
                 powerball=pb,
                 spread=max(s) - min(s),
-                lean=_classify_lean(s),
+                lean=classify_lean(s),
                 has_consecutive=any(s[i + 1] - s[i] == 1 for i in range(len(s) - 1)),
                 constraint_satisfied=satisfied,
             )

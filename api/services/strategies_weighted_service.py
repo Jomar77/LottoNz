@@ -12,6 +12,9 @@ import pandas as pd
 from fastapi import HTTPException
 
 from api.config import MIN_DRAWS_FOR_DATE_FILTER
+from api.constraints import check_consecutive as _is_consecutive_ok
+from api.constraints import check_lean as _is_lean_ok
+from api.constraints import check_spread as _is_spread_ok
 from api.deps import get_data
 from api.schemas import (
     LeanType,
@@ -20,33 +23,6 @@ from api.schemas import (
     StrategiesMetadata,
     StrategiesWeightedResponse,
 )
-
-# ---------------------------------------------------------------------------
-# Constraint checkers (match weighted_service.py semantics exactly)
-# ---------------------------------------------------------------------------
-
-def _is_lean_ok(numbers: list[int], lean: LeanType) -> bool:
-    left = sum(1 for n in numbers if n <= 20)
-    if lean == LeanType.left:
-        return left >= 4
-    if lean == LeanType.right:
-        return left <= 2
-    return True
-
-
-def _is_spread_ok(numbers: list[int], spread: SpreadType) -> bool:
-    span = max(numbers) - min(numbers)
-    if spread == SpreadType.tight:
-        return span <= 20
-    if spread == SpreadType.wide:
-        return span >= 20
-    return True
-
-
-def _is_consecutive_ok(numbers: list[int], want_consecutive: bool) -> bool:
-    s = sorted(numbers)
-    has = any(s[i + 1] - s[i] == 1 for i in range(len(s) - 1))
-    return has if want_consecutive else not has
 
 
 # ---------------------------------------------------------------------------
