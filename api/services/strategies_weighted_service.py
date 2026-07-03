@@ -8,45 +8,25 @@ with constraint_satisfied=False (best-effort, mirrors /predict/weighted behaviou
 
 from __future__ import annotations
 
-import pandas as pd
 from fastapi import HTTPException
 
-from api.config import MIN_DRAWS_FOR_DATE_FILTER
+from api.constraints import check_consecutive as _is_consecutive_ok
+from api.constraints import check_lean as _is_lean_ok
+from api.constraints import check_spread as _is_spread_ok
 from api.deps import get_data
 from api.schemas import (
     LeanType,
     PredictionSetWeightedOut,
     SpreadType,
-    StrategiesMetadata,
     StrategiesWeightedResponse,
 )
-
-# ---------------------------------------------------------------------------
-# Constraint checkers (match weighted_service.py semantics exactly)
-# ---------------------------------------------------------------------------
-
-def _is_lean_ok(numbers: list[int], lean: LeanType) -> bool:
-    left = sum(1 for n in numbers if n <= 20)
-    if lean == LeanType.left:
-        return left >= 4
-    if lean == LeanType.right:
-        return left <= 2
-    return True
-
-
-def _is_spread_ok(numbers: list[int], spread: SpreadType) -> bool:
-    span = max(numbers) - min(numbers)
-    if spread == SpreadType.tight:
-        return span <= 20
-    if spread == SpreadType.wide:
-        return span >= 20
-    return True
-
-
-def _is_consecutive_ok(numbers: list[int], want_consecutive: bool) -> bool:
-    s = sorted(numbers)
-    has = any(s[i + 1] - s[i] == 1 for i in range(len(s) - 1))
-    return has if want_consecutive else not has
+from api.services.common import (
+    apply_lean_bias_override,
+    build_strategies_metadata,
+    filter_by_date_from,
+    filter_strategies,
+    parse_strategies_param,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -244,42 +224,40 @@ def generate_strategies_weighted(
     spread: SpreadType,
     consecutive: bool,
     date_from: str | None,
-    count: int,
+    count: int | None,
     seed: int | None,
+    strategies: str | None = None,
 ) -> StrategiesWeightedResponse:
     from src.core.prediction_engine import (
         calculate_frequencies,
         format_output,
-        generate_lean_set,
         generate_prediction_sets,
     )
 
     df, _ = get_data()
 
-    if date_from is not None:
-        try:
-            cutoff = pd.Timestamp(date_from)
-        except Exception:
-            raise HTTPException(status_code=422, detail=f"date_from={date_from!r} is not a valid date (use YYYY-MM-DD).")
-        df_filtered = df[df["date"] >= cutoff].reset_index(drop=True)
-        if len(df_filtered) < MIN_DRAWS_FOR_DATE_FILTER:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"date_from={date_from!r} leaves only {len(df_filtered)} draws. "
-                    f"Minimum is {MIN_DRAWS_FOR_DATE_FILTER}."
-                ),
-            )
-        df = df_filtered
+    df = filter_by_date_from(df, date_from)
 
-    sets = generate_prediction_sets(df, num_sets=count, seed=seed)
+    requested = parse_strategies_param(strategies)
+    if requested is not None and count is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Cannot pass both 'strategies' and 'count' in the same request. "
+                "Use 'strategies' to select specific strategy names, or 'count' to limit "
+                "how many of the default 5 are returned — not both."
+            ),
+        )
 
-    if lean != LeanType.middle:
-        new_lean_main = generate_lean_set(df, lean_direction=lean.value)
-        for s in sets:
-            if s["strategy"] == "lean_bias":
-                s["main"] = new_lean_main
-                break
+    # All 5 strategies must still be computed when filtering (fixed RNG call
+    # order preserves seeded determinism) — filter the list afterward, before
+    # the constraint-repair loop so it isn't wasted on discarded strategies.
+    num_sets = 5 if requested is not None else (count if count is not None else 5)
+
+    sets = generate_prediction_sets(df, num_sets=num_sets, seed=seed)
+    sets = filter_strategies(sets, requested)
+
+    apply_lean_bias_override(sets, df, lean)
 
     # Overall historical frequency used as per-number importance score.
     scores: dict[int, float] = {k: float(v) for k, v in calculate_frequencies(df).items()}
@@ -309,26 +287,18 @@ def generate_strategies_weighted(
         for i, doc_s in enumerate(doc["sets"])
     ]
 
-    meta = doc["metadata"]
     applied: dict = {
         "date_from": date_from,
         "lean": lean.value,
         "spread": spread.value,
         "consecutive": consecutive,
         "enforcement": "active",
+        "strategies": requested,
     }
 
-    from datetime import datetime, timezone
     return StrategiesWeightedResponse(
         draw_reference=doc["draw_reference"],
         generated_at=doc["generated_at"],
         sets=out_sets,
-        metadata=StrategiesMetadata(
-            total_draws_analyzed=meta["total_draws_analyzed"],
-            date_range=meta["date_range"],
-            uniformity_confirmed=meta["uniformity_confirmed"],
-            chi_square_p_main=meta["chi_square_p_main"],
-            chi_square_p_powerball=meta["chi_square_p_powerball"],
-            applied_filters=applied,
-        ),
+        metadata=build_strategies_metadata(doc["metadata"], applied),
     )

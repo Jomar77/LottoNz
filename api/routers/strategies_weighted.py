@@ -1,7 +1,8 @@
 """GET /predict/strategies/weighted router."""
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 
+from api.limiter import limiter
 from api.schemas import LeanType, SpreadType, StrategiesWeightedResponse
 from api.services.strategies_weighted_service import generate_strategies_weighted
 
@@ -32,9 +33,20 @@ constraints *or* reports `constraint_satisfied: false` (best-effort, mirrors
 
 `metadata.applied_filters.enforcement` is always `"active"` to distinguish this
 endpoint from the advisory `/predict/strategies` response.
+
+**`strategies`** — comma-separated subset of the 5 names above (e.g.
+`strategies=momentum_carry,lean_bias`) to return only those sets, renumbered `id` 1..n
+in canonical order. Each filtered set's `constraint_satisfied` is computed exactly as it
+would be in the unfiltered response — filtering to fewer (or one) strategy does not change
+how likely it is to satisfy `lean`/`spread`/`consecutive`; some strategies simply fit certain
+combinations better than others regardless of `strategies`/`count`. Unknown or duplicate
+names return 422. Cannot be combined with `count` (422 if both are passed).
 """,
 )
+@limiter.limit("30/minute")
 def predict_strategies_weighted(
+    request: Request,
+    response: Response,
     lean: LeanType = Query(LeanType.middle, description="`left` = enforce ≥4 numbers ≤20, `right` = enforce ≥4 numbers >20, `middle` = no lean constraint"),
     spread: SpreadType = Query(SpreadType.mixed, description="`tight` = enforce max−min ≤ 20, `wide` = enforce max−min ≥ 20, `mixed` = no spread constraint"),
     consecutive: bool = Query(False, description="If `true`, enforce at least one consecutive pair per set; if `false`, enforce no consecutive pairs"),
@@ -43,8 +55,9 @@ def predict_strategies_weighted(
         description="Analyze only draws on/after this date (`YYYY-MM-DD`). Minimum 100 draws must remain.",
         examples=["2023-01-01"],
     ),
-    count: int = Query(5, ge=1, le=5, description="Number of strategy sets to return (1–5)"),
+    count: int | None = Query(None, ge=1, le=5, description="Number of strategy sets to return (1–5). Defaults to 5. Cannot be combined with `strategies` (422 if both are passed)."),
     seed: int | None = Query(None, description="Integer RNG seed for the `balanced_hybrid` and `lean_bias` powerball steps"),
+    strategies: str | None = Query(None, description="Comma-separated subset of strategy names to return. Cannot be combined with `count`.", examples=["momentum_carry,lean_bias"]),
 ) -> StrategiesWeightedResponse:
     return generate_strategies_weighted(
         lean=lean,
@@ -53,4 +66,5 @@ def predict_strategies_weighted(
         date_from=date_from,
         count=count,
         seed=seed,
+        strategies=strategies,
     )

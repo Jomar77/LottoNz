@@ -53,6 +53,15 @@ def test_strategies_endpoint_is_also_rate_limited(client):
     assert r.status_code == 429
 
 
+def test_strategies_weighted_endpoint_is_also_rate_limited(client):
+    for _ in range(30):
+        r = client.get("/predict/strategies/weighted")
+        assert r.status_code == 200
+    r = client.get("/predict/strategies/weighted")
+    assert r.status_code == 429
+    assert "Retry-After" in r.headers
+
+
 def test_health_not_rate_limited(client):
     for _ in range(35):
         r = client.get("/health")

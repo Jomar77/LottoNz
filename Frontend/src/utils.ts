@@ -1,4 +1,4 @@
-import { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionSet, PredictionStrategy, StrategyId } from './types';
+import { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionSet, PredictionStrategy } from './types';
 
 /**
  * Enhanced Randomness Utilities
@@ -182,7 +182,7 @@ export function generateNumbers(
 // Strategy-based generation engine
 // ---------------------------------------------------------------------------
 
-function calculateRecentFrequencies(historicalData: LotteryResult[], count = 104): number[] {
+function calculateRecentFrequencies(historicalData: LotteryResult[], count = 30): number[] {
   const recent = historicalData.slice(0, count);
   const freq = new Array(40).fill(0);
   for (const result of recent) {
@@ -193,19 +193,23 @@ function calculateRecentFrequencies(historicalData: LotteryResult[], count = 104
   return freq;
 }
 
-function strategyBaseLambda(strategy: StrategyId, freq: number[], recentFreq: number[]): number[] {
+// Local approximation of each backend strategy's shape — not a reimplementation
+// of the live engine's actual CV/z-score/window math, just a plausible offline
+// stand-in used when the live API is unreachable (see App.tsx fallback path).
+function strategyBaseLambda(strategy: PredictionStrategy, freq: number[], recentFreq: number[]): number[] {
   const mx = Math.max(...freq);
   switch (strategy) {
-    case 'hot':     return freq.map(f => Math.pow(f, 1.6));
-    case 'recent':  return recentFreq.map(r => Math.pow(r + 1, 1.8));
-    case 'overdue': return freq.map(f => Math.pow(mx + 20 - f, 1.8));
-    case 'decay':   return freq.map(f => f + 1);
-    default:        return freq.map(() => 1);
+    case 'burst_volatility': return freq.map(f => Math.pow(f, 1.6));
+    case 'momentum_carry':   return recentFreq.map(r => Math.pow(r + 1, 1.8));
+    case 'mean_reversion':   return freq.map(f => Math.pow(mx + 20 - f, 1.8));
+    case 'balanced_hybrid':  return freq.map(f => f + 1);
+    case 'lean_bias':        return freq.map(() => 1); // positional lean applied via preferences.leaning's `mean` shift below
+    default:                 return freq.map(() => 1);
   }
 }
 
-function combinedStrategyBase(strategies: StrategyId[], freq: number[], recentFreq: number[]): number[] {
-  const ids: StrategyId[] = strategies.length ? strategies : ['random'];
+function combinedStrategyBase(strategies: PredictionStrategy[], freq: number[], recentFreq: number[]): number[] {
+  const ids: PredictionStrategy[] = strategies.length ? strategies : ['lean_bias'];
   const acc = new Array(40).fill(0);
   for (const id of ids) {
     const b = strategyBaseLambda(id, freq, recentFreq);
@@ -233,7 +237,7 @@ function exponentialRacePick6(base: number[], mean: number): number[] {
 
 export function generateWithStrategies(
   historicalData: LotteryResult[],
-  strategies: StrategyId[],
+  strategies: PredictionStrategy[],
   preferences: GenerationPreferences
 ): GeneratedNumbers {
   const freqMap = calculateFrequencies(historicalData);

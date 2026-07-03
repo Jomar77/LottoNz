@@ -80,10 +80,9 @@ python scripts/run_scheduler.py --now
 python scripts/run_scheduler.py
 ```
 
-#### Windows Legacy (using .bat files)
+#### Windows
 ```bash
-# These still work but will be deprecated
-Scripts\setup_scheduler.bat
+python scripts/run_scheduler.py
 ```
 
 ### Generate Lotto Numbers

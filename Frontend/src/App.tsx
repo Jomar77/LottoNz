@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback, ChangeEvent } from 'react';
-import { Search, Sparkles, TrendingUp, Settings, Pencil, Flame, Zap, RotateCcw, Atom, Shuffle, Loader2, AlertTriangle, Wifi } from 'lucide-react';
+import { Search, Sparkles, TrendingUp, Settings, Pencil, Flame, Zap, RotateCcw, Atom, Shuffle, MoveHorizontal, Loader2, AlertTriangle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { fetchLotteryData, fetchStrategiesWeighted } from './dataService';
-import { findHistoricalMatch, generateNumbers, generateWithStrategies } from './utils';
-import type { LotteryResult, GenerationPreferences, GeneratedNumbers, StrategyId, EngineType } from './types';
+import { findHistoricalMatch, generateNumbers } from './utils';
+import type { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionStrategy, EngineType } from './types';
 import { CookieBanner } from './components/CookieBanner';
 import { PrivacyModal } from './components/PrivacyModal';
 
@@ -11,20 +11,94 @@ const ITEM_H = 48;
 const VISIBLE = 5;
 
 interface StrategyDef {
-  id: StrategyId;
+  id: PredictionStrategy;
   name: string;
   desc: string;
   color: string;
   Icon: LucideIcon;
 }
 
-const STRATEGY_DEFS: StrategyDef[] = [
-  { id: 'hot',     name: 'Hot Streak',   desc: 'Leans on the most-drawn balls across all historical draws.', color: '#fe8302', Icon: Flame },
-  { id: 'recent',  name: 'Recent Form',  desc: 'Recency-weighted — the last year of draws dominates.',       color: '#0190d6', Icon: Zap },
-  { id: 'overdue', name: 'Overdue',      desc: 'Targets the cold balls that are statistically due.',          color: '#329c52', Icon: RotateCcw },
-  { id: 'decay',   name: 'Decay Sample', desc: '40 exponential sources — the 6 fastest emissions win.',       color: '#9785b8', Icon: Atom },
-  { id: 'random',  name: 'Pure Random',  desc: 'Crypto quick pick — every ball equally likely.',              color: '#6b7280', Icon: Shuffle },
+// Record (not a plain array) so the union stays exhaustive by construction —
+// adding/removing a PredictionStrategy forces a compile error here.
+const STRATEGY_COPY: Record<PredictionStrategy, Omit<StrategyDef, 'id'>> = {
+  burst_volatility: {
+    name: 'Hot Bursts',
+    desc: 'Numbers with big swings in appearance rate — quiet for stretches, then a burst of frequent hits.',
+    color: '#fe8302',
+    Icon: Flame,
+  },
+  mean_reversion: {
+    name: 'Sleeping Giants',
+    desc: 'The coldest numbers — furthest below their long-run average appearance rate.',
+    color: '#329c52',
+    Icon: RotateCcw,
+  },
+  momentum_carry: {
+    name: 'Recent Momentum',
+    desc: 'The most frequent numbers over the last 30 draws.',
+    color: '#0190d6',
+    Icon: Zap,
+  },
+  balanced_hybrid: {
+    name: 'Balanced Mix',
+    desc: 'A seeded blend of hot, cold, and neutral numbers in one ticket.',
+    color: '#9785b8',
+    Icon: Atom,
+  },
+  lean_bias: {
+    name: 'Side Lean',
+    desc: 'Favors whichever half of the range (1-20 or 21-40) has dominated the past year.',
+    color: '#6b7280',
+    Icon: MoveHorizontal,
+  },
+};
+
+// Canonical engine order (matches the live API's fixed strategy order).
+const STRATEGY_ORDER: PredictionStrategy[] = [
+  'burst_volatility', 'mean_reversion', 'momentum_carry', 'balanced_hybrid', 'lean_bias',
 ];
+
+const STRATEGY_DEFS: StrategyDef[] = STRATEGY_ORDER.map(id => ({ id, ...STRATEGY_COPY[id] }));
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const prefBtn = (active: boolean, color: 'base' | 'blue', small?: boolean) => {
+  const state = active
+    ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
+    : 'bg-white text-gray-700 border-gray-300';
+  return small
+    ? `flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all border ${state}`
+    : `flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all border ${state}`;
+};
+
+function PrefRow<T extends string>({
+  label,
+  options,
+  value,
+  onSelect,
+  color,
+  small,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onSelect: (opt: T) => void;
+  color: 'base' | 'blue';
+  small?: boolean;
+}) {
+  return (
+    <div className={`flex items-center ${small ? 'gap-3.5' : 'gap-4'}`}>
+      <label className={`${small ? 'w-28' : 'w-36'} flex-shrink-0 text-sm font-medium text-gray-700`}>{label}</label>
+      <div className={`flex ${small ? 'gap-1.5' : 'gap-2'} flex-1`}>
+        {options.map(opt => (
+          <button key={opt} onClick={() => onSelect(opt)} className={prefBtn(value === opt, color, small)}>
+            {capitalize(opt)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function App() {
   const [data, setData] = useState<LotteryResult[]>([]);
@@ -39,7 +113,7 @@ function App() {
   const [manualNumbers, setManualNumbers] = useState('');
   const [manualCheckMessage, setManualCheckMessage] = useState<string | null>(null);
   const [engine, setEngine] = useState<EngineType>('gaussian');
-  const [selectedStrategies, setSelectedStrategies] = useState<StrategyId[]>(['hot']);
+  const [selectedStrategies, setSelectedStrategies] = useState<PredictionStrategy[]>(['burst_volatility']);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveMeta, setLiveMeta] = useState<Array<{ strategy: string; constraintSatisfied: boolean } | null>>([]);
@@ -129,7 +203,7 @@ function App() {
     setShowPickerModal(false);
   };
 
-  const toggleStrategy = (id: StrategyId) => {
+  const toggleStrategy = (id: PredictionStrategy) => {
     setSelectedStrategies(prev =>
       prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
     );
@@ -137,15 +211,16 @@ function App() {
 
   const handleGenerate = async () => {
     if (data.length === 0) return;
+    if (engine === 'strategy' && selectedStrategies.length === 0) return;
 
-    if (engine === 'live') {
+    if (engine === 'strategy') {
       setLiveLoading(true);
       setLiveError(null);
       const doc = await fetchStrategiesWeighted({
         lean: preferences.leaning,
         spread: preferences.spread,
         consecutive: preferences.consecutive === 'yes',
-        count: Math.min(bulkCount, 5),
+        strategies: selectedStrategies,
       });
       setLiveLoading(false);
       if (!doc) {
@@ -163,11 +238,7 @@ function App() {
     setLiveError(null);
     const tickets: GeneratedNumbers[] = [];
     for (let i = 0; i < bulkCount; i++) {
-      if (engine === 'strategy') {
-        tickets.push(generateWithStrategies(data, selectedStrategies, preferences));
-      } else {
-        tickets.push(generateNumbers(data, preferences));
-      }
+      tickets.push(generateNumbers(data, preferences));
     }
     setGeneratedList(tickets);
     setLiveMeta([]);
@@ -217,20 +288,6 @@ function App() {
   const segBtn = (active: boolean, activeClass: string) =>
     `px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${active ? activeClass : 'bg-transparent text-gray-500 hover:text-gray-700'}`;
 
-  const prefBtn = (active: boolean, color: 'base' | 'blue') =>
-    `flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all border ${
-      active
-        ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
-        : 'bg-white text-gray-700 border-gray-300'
-    }`;
-
-  const prefBtnSm = (active: boolean, color: 'base' | 'blue') =>
-    `flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all border ${
-      active
-        ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
-        : 'bg-white text-gray-700 border-gray-300'
-    }`;
-
   return (
     <div className="min-h-screen py-8 px-4">
       <div className="max-w-6xl mx-auto">
@@ -259,83 +316,104 @@ function App() {
                 </div>
               </div>
 
-              {/* Mobile counter */}
-              <div className="lg:hidden p-6 border-b border-gray-100">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider text-center mb-4">
-                  Number of Tickets
-                </p>
-                <div className="flex items-center justify-center gap-4">
-                  <span
-                    className="text-6xl font-bold text-gray-800"
-                    style={{ fontVariantNumeric: 'tabular-nums' }}
-                  >
-                    {bulkCount}
-                  </span>
-                  <button
-                    onClick={openPicker}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-highlight-blue/10 text-highlight-blue text-sm font-semibold hover:bg-highlight-blue/20 active:scale-95 transition-all"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    Edit
-                  </button>
-                </div>
-              </div>
-
-              {/* Desktop counter */}
-              <div className="hidden lg:block p-6 border-b border-gray-100 flex-shrink-0">
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider text-center mb-4">
-                  Number of Tickets
-                </p>
-                <div
-                  ref={scrollZoneRef}
-                  className="flex items-center justify-center gap-5 cursor-ns-resize select-none"
-                  title="Scroll to adjust"
-                >
-                  <button
-                    onClick={() => adjustCount(-1)}
-                    disabled={bulkCount <= 1}
-                    className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 disabled:opacity-25 flex items-center justify-center transition-all text-gray-600 font-bold text-lg leading-none"
-                  >
-                    −
-                  </button>
-                  <div className={`transition-transform duration-150 ease-out ${countBounce ? 'scale-125' : 'scale-100'}`}>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={bulkInputStr}
-                      onChange={handleCountInput}
-                      onBlur={handleCountBlur}
-                      className="w-20 text-center text-5xl font-bold text-gray-800 bg-transparent border-none outline-none focus:ring-2 focus:ring-highlight-blue/30 rounded-lg cursor-text"
+              {/* Mobile counter (Bell Curve only — Strategies tab count is driven by the checklist) */}
+              {engine !== 'strategy' && (
+                <div className="lg:hidden p-6 border-b border-gray-100">
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider text-center mb-4">
+                    Number of Tickets
+                  </p>
+                  <div className="flex items-center justify-center gap-4">
+                    <span
+                      className="text-6xl font-bold text-gray-800"
                       style={{ fontVariantNumeric: 'tabular-nums' }}
-                      maxLength={2}
-                    />
+                    >
+                      {bulkCount}
+                    </span>
+                    <button
+                      onClick={openPicker}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-highlight-blue/10 text-highlight-blue text-sm font-semibold hover:bg-highlight-blue/20 active:scale-95 transition-all"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
                   </div>
-                  <button
-                    onClick={() => adjustCount(1)}
-                    disabled={bulkCount >= 20}
-                    className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 disabled:opacity-25 flex items-center justify-center transition-all text-gray-600 font-bold text-lg leading-none"
-                  >
-                    +
-                  </button>
                 </div>
-                <p className="text-xs text-gray-400 text-center mt-3">
-                  Scroll, click ±, or type · max 20
-                </p>
-              </div>
+              )}
+
+              {/* Desktop counter (Bell Curve only — Strategies tab count is driven by the checklist) */}
+              {engine !== 'strategy' && (
+                <div className="hidden lg:block p-6 border-b border-gray-100 flex-shrink-0">
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider text-center mb-4">
+                    Number of Tickets
+                  </p>
+                  <div
+                    ref={scrollZoneRef}
+                    className="flex items-center justify-center gap-5 cursor-ns-resize select-none"
+                    title="Scroll to adjust"
+                  >
+                    <button
+                      onClick={() => adjustCount(-1)}
+                      disabled={bulkCount <= 1}
+                      className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 disabled:opacity-25 flex items-center justify-center transition-all text-gray-600 font-bold text-lg leading-none"
+                    >
+                      −
+                    </button>
+                    <div className={`transition-transform duration-150 ease-out ${countBounce ? 'scale-125' : 'scale-100'}`}>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={bulkInputStr}
+                        onChange={handleCountInput}
+                        onBlur={handleCountBlur}
+                        className="w-20 text-center text-5xl font-bold text-gray-800 bg-transparent border-none outline-none focus:ring-2 focus:ring-highlight-blue/30 rounded-lg cursor-text"
+                        style={{ fontVariantNumeric: 'tabular-nums' }}
+                        maxLength={2}
+                      />
+                    </div>
+                    <button
+                      onClick={() => adjustCount(1)}
+                      disabled={bulkCount >= 20}
+                      className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 disabled:opacity-25 flex items-center justify-center transition-all text-gray-600 font-bold text-lg leading-none"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <p className="text-xs text-gray-400 text-center mt-3">
+                    Scroll, click ±, or type · max 20
+                  </p>
+                </div>
+              )}
+
+              {/* Strategies tab: ticket count is derived from the checklist selection */}
+              {engine === 'strategy' && (
+                <div className="p-6 border-b border-gray-100 flex-shrink-0 text-center">
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                    Number of Tickets
+                  </p>
+                  <span className="text-6xl font-bold text-gray-800" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {selectedStrategies.length}
+                  </span>
+                  <p className="text-xs text-gray-400 mt-3">
+                    One ticket per selected strategy — check more below to generate more.
+                  </p>
+                </div>
+              )}
 
               {/* Generate button */}
               <div className="p-5 border-b border-gray-100 flex-shrink-0">
                 <button
                   onClick={handleGenerate}
-                  disabled={loading || liveLoading || data.length === 0}
+                  disabled={loading || liveLoading || data.length === 0 || (engine === 'strategy' && selectedStrategies.length === 0)}
                   className="w-full py-4 bg-gradient-to-r from-base to-highlight-blue text-white text-lg font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
                 >
                   {liveLoading && <Loader2 className="w-5 h-5 animate-spin" />}
-                  {loading
-                    ? 'Loading Data...'
-                    : liveLoading
-                    ? 'Generating...'
-                    : `Generate${bulkCount > 1 ? ` ${bulkCount} Tickets` : ''}`}
+                  {(() => {
+                    if (loading) return 'Loading Data...';
+                    if (liveLoading) return 'Generating...';
+                    if (engine === 'strategy' && selectedStrategies.length === 0) return 'Select a Strategy First';
+                    const n = engine === 'strategy' ? selectedStrategies.length : bulkCount;
+                    return `Generate${n > 1 ? ` ${n} Tickets` : ''}`;
+                  })()}
                 </button>
                 {liveError && (
                   <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700">
@@ -352,8 +430,6 @@ function App() {
                   <div className="px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-center gap-2 flex-shrink-0">
                     {engine === 'gaussian' ? (
                       <Settings className="w-4 h-4 text-base" />
-                    ) : engine === 'live' ? (
-                      <Wifi className="w-4 h-4 text-highlight-blue" />
                     ) : activeDef ? (
                       <activeDef.Icon size={16} color={activeDef.color} />
                     ) : (
@@ -500,12 +576,6 @@ function App() {
                       onClick={() => setEngine('strategy')}
                       className={segBtn(engine === 'strategy', 'bg-highlight-blue text-white shadow-sm')}
                     >
-                      Blend
-                    </button>
-                    <button
-                      onClick={() => setEngine('live')}
-                      className={segBtn(engine === 'live', 'bg-highlight-blue text-white shadow-sm')}
-                    >
                       Strategies
                     </button>
                   </div>
@@ -517,44 +587,39 @@ function App() {
                     <p className="text-xs text-gray-500 leading-relaxed">
                       Hybrid Gaussian weighting over historical frequency. Shape the bell curve, then generate.
                     </p>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Spread</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['tight', 'wide', 'mixed'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, spread: opt })} className={prefBtn(preferences.spread === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Leaning</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['left', 'middle', 'right'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, leaning: opt })} className={prefBtn(preferences.leaning === opt, 'blue')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Consecutive Numbers</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['yes', 'no'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, consecutive: opt })} className={prefBtn(preferences.consecutive === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    <PrefRow
+                      label="Spread"
+                      options={['tight', 'wide', 'mixed'] as const}
+                      value={preferences.spread}
+                      onSelect={opt => setPreferences({ ...preferences, spread: opt })}
+                      color="base"
+                    />
+                    <PrefRow
+                      label="Leaning"
+                      options={['left', 'middle', 'right'] as const}
+                      value={preferences.leaning}
+                      onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
+                      color="blue"
+                    />
+                    <PrefRow
+                      label="Consecutive Numbers"
+                      options={['yes', 'no'] as const}
+                      value={preferences.consecutive}
+                      onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
+                      color="base"
+                    />
                   </div>
                 )}
 
-                {/* Blend panel (client-side strategy mix) */}
+                {/* Strategies panel (live API, checklist-filtered) */}
                 {engine === 'strategy' && (
                   <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex flex-col gap-2.5">
                     <p className="text-xs text-gray-500 leading-relaxed">
-                      Check any philosophies to blend — their weightings combine into one model for every ticket you generate.
+                      Powered by the live 5-strategy prediction API. Check which strategies to include —
+                      each selected strategy returns its own ticket, with your constraints enforced server-side.
+                    </p>
+                    <p className="text-xs font-semibold text-highlight-blue">
+                      {selectedStrategies.length} {selectedStrategies.length === 1 ? 'strategy' : 'strategies'} selected → {selectedStrategies.length} {selectedStrategies.length === 1 ? 'ticket' : 'tickets'}
                     </p>
                     {STRATEGY_DEFS.map(({ id, name, desc, color, Icon }) => {
                       const selected = selectedStrategies.includes(id);
@@ -595,76 +660,30 @@ function App() {
                     {/* Refine Weighting */}
                     <div className="mt-1.5 pt-3.5 border-t border-gray-200 flex flex-col gap-2.5">
                       <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Refine Weighting</span>
-                      <div className="flex items-center gap-3.5">
-                        <label className="w-28 flex-shrink-0 text-sm font-medium text-gray-700">Leaning</label>
-                        <div className="flex gap-1.5 flex-1">
-                          {(['left', 'middle', 'right'] as const).map(opt => (
-                            <button key={opt} onClick={() => setPreferences({ ...preferences, leaning: opt })} className={prefBtnSm(preferences.leaning === opt, 'blue')}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3.5">
-                        <label className="w-28 flex-shrink-0 text-sm font-medium text-gray-700">Spread</label>
-                        <div className="flex gap-1.5 flex-1">
-                          {(['tight', 'wide', 'mixed'] as const).map(opt => (
-                            <button key={opt} onClick={() => setPreferences({ ...preferences, spread: opt })} className={prefBtnSm(preferences.spread === opt, 'base')}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3.5">
-                        <label className="w-28 flex-shrink-0 text-sm font-medium text-gray-700">Consecutive</label>
-                        <div className="flex gap-1.5 flex-1">
-                          {(['yes', 'no'] as const).map(opt => (
-                            <button key={opt} onClick={() => setPreferences({ ...preferences, consecutive: opt })} className={prefBtnSm(preferences.consecutive === opt, 'base')}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Strategies (live API) panel */}
-                {engine === 'live' && (
-                  <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex flex-col gap-3.5">
-                    <p className="text-xs text-gray-500 leading-relaxed">
-                      Powered by the same 5-strategy model as the historical predictions, with your
-                      constraints enforced live by the prediction API. Returns up to 5 sets per request.
-                    </p>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Spread</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['tight', 'wide', 'mixed'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, spread: opt })} className={prefBtn(preferences.spread === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Leaning</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['left', 'middle', 'right'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, leaning: opt })} className={prefBtn(preferences.leaning === opt, 'blue')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Consecutive Numbers</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['yes', 'no'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, consecutive: opt })} className={prefBtn(preferences.consecutive === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
+                      <PrefRow
+                        label="Leaning"
+                        options={['left', 'middle', 'right'] as const}
+                        value={preferences.leaning}
+                        onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
+                        color="blue"
+                        small
+                      />
+                      <PrefRow
+                        label="Spread"
+                        options={['tight', 'wide', 'mixed'] as const}
+                        value={preferences.spread}
+                        onSelect={opt => setPreferences({ ...preferences, spread: opt })}
+                        color="base"
+                        small
+                      />
+                      <PrefRow
+                        label="Consecutive"
+                        options={['yes', 'no'] as const}
+                        value={preferences.consecutive}
+                        onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
+                        color="base"
+                        small
+                      />
                     </div>
                   </div>
                 )}

@@ -371,3 +371,283 @@ runs alone, last.
     - Write `api/tests/test_health.py` (or extend existing):
       - `test_health_returns_ok`: GET `/health` → 200, body has `status == "ok"`.
       - `test_health_includes_version`: body has `version` matching a semver pattern `\d+\.\d+\.\d+`.
+
+---
+
+## Live Strategy Filtering & Tab Consolidation
+
+> Decided (2026-07-03, revised after 3-way review — UX / system architecture / devil's advocate — on
+> 2026-07-03): collapse the 3-engine UI (Bell Curve / Strategy Blend / Live) down to 2 real tabs, both
+> backend-driven — "Bell Curve" and "Strategies". The Strategy Blend checklist (currently
+> client-side-only: `hot`/`recent`/`overdue`/`decay`/`random`, zero connection to the backend) adopts
+> the backend's 5 strategy ids (`burst_volatility`, `mean_reversion`, `momentum_carry`,
+> `balanced_hybrid`, `lean_bias`) as its underlying model and now filters which strategies
+> `/predict/strategies` and `/predict/strategies/weighted` return — but keeps **friendly display
+> copy**, not raw backend names (reviewers: jargon like "Balanced Hybrid" means nothing to a lottery
+> player; since the checklist now *is* the 5 backend ids, there's no lossy-mapping problem left, just a
+> naming choice). If the live API is unreachable, the app **silently falls back to the existing local
+> generator** (`generateNumbers`/`generateWithStrategies`, kept rather than deleted — reviewers flagged
+> removing tested, zero-dependency, always-works code as a net resilience downgrade with no clear
+> beneficiary) with a small "offline mode" indicator, rather than showing a dead-end error.
+
+Decisions locked in:
+- `strategies` + `count` both passed in the same request → `422` (reviewed and kept as-is).
+- Filtered results always returned in canonical engine order (`burst_volatility, mean_reversion,
+  momentum_carry, balanced_hybrid, lean_bias`), regardless of the order given in the query.
+- Duplicate names in `strategies` → `422`.
+- **Checklist labels:** friendly display copy (final wording TBD at implementation time, e.g.
+  "Hot Streak" for `momentum_carry`, "Sleeping Giants" for `mean_reversion`, etc.), mapped 1:1 to the
+  5 backend ids — not raw snake_case-derived names.
+- **API-down handling:** silent automatic fallback to the local generator + an "offline mode" UI
+  indicator — not a hard failure message. The local engine is kept, not deleted.
+
+### Backend
+
+- [x] **S1 — `strategies` query param + validation on `/predict/strategies`**
+  - Tests first (`api/tests/test_strategies.py`): valid subset (`strategies=momentum_carry,mean_reversion`)
+    → exactly those 2 sets, canonical order, ids renumbered 1-2; unknown name → 422 listing valid names;
+    duplicate name → 422; `strategies` + `count` together → 422; single strategy → 1 set; omitted
+    `strategies` → existing all-5-default behavior unchanged (keep existing test green); `strategies`
+    combined with `date_from` and with `seed` (filtered `seed=42` subset byte-identical to the
+    corresponding sets of an unfiltered `seed=42` call).
+  - Implement (amended per architecture review):
+    - Change `count` from `Query(5, ge=1, le=5)` to `Query(None, ge=1, le=5)` (a real default masks
+      "user passed nothing" vs "user passed 5" — required for the 422-on-both rule to be implementable
+      at all). Apply the `5` default only when neither `count` nor `strategies` is present.
+    - Add optional `strategies: str | None` comma-separated query param; validate against the 5
+      canonical names in `api/schemas.py`; reject unknown names and duplicates with 422.
+    - **Two call branches** in `api/services/strategies_service.py` — do not blanket-change the
+      no-filter path: when `strategies` is absent, keep today's `num_sets=count` call unchanged; only
+      when `strategies` is present, call with `num_sets=5` (all 5 must always be computed — the RNG is
+      threaded through a fixed call order per `research/src/core/prediction_engine.py:455-473`, skipping
+      desyncs seeded determinism) and filter the returned list afterward.
+    - Extract the filter-by-name + canonical-reorder + id-renumber logic into a shared
+      `filter_strategies(sets, requested) -> list[dict]` in `api/services/common.py` (both services need
+      identical logic — avoid duplicating it).
+    - Bump `api/__version__.py` (minor, semver — additive/backward-compatible change) and add the new
+      param to the docstring tables in `api/routers/strategies.py`.
+  - Acceptance: all new + existing tests green; filtered `seed=42` output matches the corresponding
+    subset of an unfiltered `seed=42` call (byte-identical determinism preserved); no-filter code path
+    provably unchanged (existing tests pass without modification).
+
+- [x] **S2 — Same `strategies` param on `/predict/strategies/weighted`**
+  - Tests first (`api/tests/test_strategies_weighted.py`): identical test matrix to S1, run against the
+    weighted endpoint (constraint enforcement / `constraint_satisfied` fields unaffected by filtering).
+  - Implement: mirror S1's router/service/schema changes in `api/routers/strategies_weighted.py` and
+    `api/services/strategies_weighted_service.py`, reusing the shared `filter_strategies()` helper from
+    S1. **Insertion point matters**: filter immediately after `generate_prediction_sets` returns, before
+    `apply_lean_bias_override` and before the constraint-repair loop (`strategies_weighted_service.py`
+    ~lines 243-252) — otherwise the repair budget is wasted computing constraints for strategies about
+    to be discarded. Confirm via test that repair logic doesn't assume all 5 sibling sets exist (it
+    shouldn't — `_apply_constraints` appears per-set only — but verify with a filtered+constrained test
+    case rather than assuming).
+  - Acceptance: full API suite green (`cd <repo-root> && python -m pytest api/tests/ -q`).
+
+### Frontend
+
+- [x] **S3 — Give the checklist friendly display copy over the 5 backend ids**
+  - Tests first: none required (label/type-only change); rely on `npx tsc --noEmit` to catch drift.
+  - Implement: replace `StrategyId` (`Frontend/src/types.ts`) with the existing `PredictionStrategy`
+    union (`burst_volatility`, `mean_reversion`, `momentum_carry`, `balanced_hybrid`, `lean_bias`) as the
+    underlying value; keep a separate friendly-label map (display name + description per id) rather than
+    showing the raw union values in the UI — reuse/evolve the existing checklist copy style (short name +
+    one-line description) rather than the engine's own docstring language. Keep the existing
+    per-item description panel pattern (App.tsx ~594-596) so users still see an explanation under each
+    checkbox.
+  - Acceptance: `npx tsc --noEmit` passes; checklist renders 5 friendly-named items backed by the 5
+    backend ids.
+
+- [x] **S4 — Wire checklist selection into the live fetch, drop `count` when filtering, keep the UI honest about it**
+  - Tests first (`Frontend/src/dataService.test.ts`): the live-fetch function serializes
+    `selectedStrategies` as `strategies=a,b,c` in the query string; when `strategies` is present, `count`
+    is omitted from the request.
+  - Implement: extend `dataService.ts`'s live-fetch function to accept `strategies: PredictionStrategy[]`
+    and build the query accordingly; update `App.tsx`'s `handleGenerate` to pass `selectedStrategies`
+    instead of a `count` derived from `bulkCount` when filtering is active. UX fix: hide/disable the
+    bulk-count selector on the Strategies tab (it no longer applies) and show live-updating copy near the
+    checklist, e.g. "3 strategies selected → 3 tickets", so the ticket count isn't a silent surprise.
+  - Acceptance: Vitest green; manual check in `npm run dev` that selecting a subset of the checklist
+    returns only those strategies from the live API and the count copy updates live.
+
+- [x] **S5 — Collapse to 2 tabs; retire the Live tab UI, keep the local engines as fallback (not deleted)**
+  - Tests first: confirm via `npx tsc --noEmit` that `EngineType` now has exactly 2 members and no dead
+    imports remain; existing Vitest coverage of `generateNumbers`/`generateWithStrategies` stays green
+    since these functions are kept, just repurposed.
+  - Implement: drop `'live'` from `EngineType`; remove the separate Live-tab UI section and the
+    `'strategy'` vs `'live'` branch distinction in `handleGenerate` (`App.tsx:138-174`) — both remaining
+    tabs ("Bell Curve", "Strategies") now call the backend by default. Do **not** delete `generateNumbers`
+    /`generateWithStrategies` — repurpose them as the fallback path used by S6.
+  - Acceptance: `npm run test && npx tsc --noEmit && npm run build` all green; no dead imports/unused
+    exports; local-generation functions still present and covered by tests.
+
+- [ ] **S6 — Silent fallback to local generation on API failure, with an "offline mode" indicator**
+  - Tests first (`Frontend/src/dataService.test.ts` or a component test): a failed/non-ok live fetch on
+    either tab results in `generateNumbers`/`generateWithStrategies` being called instead, producing a
+    valid ticket, with an "offline mode" flag set (surfaced in the UI as a small indicator, not a
+    blocking error).
+  - Implement: in `handleGenerate`, wrap the live fetch in a try path that falls back to the local
+    engine on failure/non-ok response; replace the current `liveError` hard-stop behavior with a
+    non-blocking "offline mode — showing locally generated numbers" indicator; keep a way to see the
+    underlying error in the console for debugging, but never dead-end the user.
+  - Acceptance: manually verified by stopping the API server and confirming both tabs still return
+    numbers, with the offline indicator visible; `npm run test` green.
+
+- [ ] **S7 — End-to-end verification**
+  - Verify (no new unit test — integration/manual per CLAUDE.md UI-change rule): run API + frontend dev
+    servers; exercise both tabs including a 2-of-5 strategy subset selection with live-updating count
+    copy; stop the API and confirm both tabs silently fall back to local generation with the offline
+    indicator, rather than failing.
+  - Acceptance: no regressions in existing results/history features; findings noted in STATUS.md.
+
+### Follow-up (out of scope for S1-S7, found during architecture review)
+
+- [ ] **H4 — Rate limiting is missing entirely on `/predict/strategies/weighted`**
+  - Found while reviewing S1/S2: `api/routers/strategies.py` has a `@limiter.limit(...)` decorator (per
+    H2); `api/routers/strategies_weighted.py` does not. H2 was checked off as covering "prediction
+    endpoints" but this endpoint is currently unprotected.
+  - Acceptance: `@limiter.limit("30/minute")` added to `/predict/strategies/weighted`; a
+    `test_rate_limiting.py` case covering it, mirroring the existing `/predict/weighted` /
+    `/predict/strategies` coverage.
+  - **Escalated to blocking** by the merge plan below (§M — pre-merge fixes): this is the exact
+    endpoint `Frontend/src/dataService.ts:63` calls live, and it is about to go public.
+
+---
+
+## Merge `feat/strategy-checklist-live-filter` → `main` + connect production (lottonz.jncrd.dev ↔ Railway)
+
+> Decided 2026-07-03, drafted then reviewed by 3 parallel passes (docs / devops / devil's-advocate).
+> Two linked goals: (1) merge 24 commits of S1-S5 work into `main` **with rollback traces**, (2) wire
+> the live Vercel frontend to the live Railway backend so "generate your own" stops silently targeting
+> `localhost:8000`.
+
+**Verified facts (not assumptions):**
+- `main`'s 2 commits ahead of feat (`eae80f2`, `82befea`) are **byte-identical patches** (matching
+  `git patch-id`) to feat's top 2 (`e1f011f`, `88fcb40`). `git merge-tree main feat/strategy-checklist-live-filter`
+  exits `0` with **zero conflicts**; the resulting tree is identical to feat's tip. The merge is
+  mechanically safe — no double-application, no silent revert risk.
+- Railway backend is **already deployed and healthy**: `GET https://lottonz-production.up.railway.app/health`
+  → `200 {"status":"ok","version":"1.0.0","draws_loaded":1874}`. This is not a first deploy.
+- `https://lottonz-production.up.railway.app/predict/strategies/weighted?...` (no `/docs`, no trailing
+  slash) returns 200 with real data — confirmed as the correct `VITE_API_BASE_URL` value. The `/docs`
+  URL the user referenced is Swagger UI, not the base — do not bake `/docs` into the env var.
+- CORS is exact-origin-match, no wildcards (`api/config.py:16-20`, `api/main.py:63-69`); the frontend's
+  only cross-origin call is a plain `GET` with no custom headers/credentials, so no preflight is
+  needed — `allow_methods=["GET"]` is sufficient.
+- **Both** Railway and Vercel auto-deploy on push to `main`. `VITE_API_BASE_URL` is a Vite **build-time**
+  constant (`Frontend/src/dataService.ts:5`) — if it isn't set *before* the merge is pushed, the
+  auto-triggered Vercel rebuild bakes in `localhost:8000` again, breaking the live site until a second
+  redeploy. This is why env vars are set **before** the push below, not after.
+- No CI exists (no `.github/workflows/`) — the three-suite gate is manual and must actually be run, not
+  assumed green from a prior session.
+
+### Part M — Pre-merge fixes (on `feat/strategy-checklist-live-filter`, TDD, before merging)
+
+- [x] **M1 — Ship H4 (rate-limit `/predict/strategies/weighted`)** — see H4 above; do this first, it's
+  already fully specified.
+  - Done: TDD (failing test added to `api/tests/test_rate_limiting.py`, confirmed red, then
+    `@limiter.limit("30/minute")` + `request`/`response` params added to
+    `api/routers/strategies_weighted.py`, mirroring `strategies.py`). Also had to add an autouse
+    limiter-reset fixture to `api/tests/test_strategies_weighted.py` — that module makes 60+ calls to
+    the now-rate-limited endpoint across its test functions and started tripping spurious 429s without
+    a per-test reset (same pattern already used in `test_rate_limiting.py`).
+- [x] **M2 — Fix stale SEO tags before they go live on the production-wired build**
+  - `Frontend/index.html:15` canonical `https://www.jncrd.dev` → `https://lottonz.jncrd.dev` (currently
+    points at the portfolio site, telling crawlers to deindex this one in its favor).
+  - `Frontend/public/sitemap.xml:4` `https://jncrd.dev/` → `https://lottonz.jncrd.dev/`.
+  - `Frontend/public/robots.txt:4` `Sitemap: https://jncrd.dev/sitemap.xml` → `.../lottonz.jncrd.dev/sitemap.xml`.
+  - Acceptance: all three point at `lottonz.jncrd.dev`; no unit test needed (static content), spot-check by reading the files back.
+- [x] **M3 — Fix stale docs that will actively mislead the next person who reads them**
+  - `docs/RAILWAY_DEPLOYMENT.md:6-7,41` — branch reference `restore/prediction-api` → `feat/strategy-checklist-live-filter`; record the real hostname `lottonz-production.up.railway.app` in §3/§5/§7 in place of the `<api-domain>` placeholder.
+  - `api/.env.example:3` — `CORS_ORIGINS=https://yourproductiondomain.com` → `https://lottonz.jncrd.dev`.
+  - `Frontend/.env.example` — add a comment showing the production value: `VITE_API_BASE_URL=https://lottonz-production.up.railway.app`.
+  - Also updated the §1 checklist item that warned the weighted endpoint was unlimited — now `[x]`,
+    since M1 shipped it.
+  - Acceptance: reads consistent with the merge target and real domains; no code behavior change.
+- [x] **M4 — Full three-suite gate on feat's tip (not assumed from memory)**
+  ```bash
+  cd research && python -m pytest tests/ -q
+  cd .. && python -m pytest api/tests/ -q
+  cd Frontend && npm run test && npx tsc --noEmit && npm run build
+  cd ..
+  ```
+  - Done: research 87 passed; api 86 passed; Frontend vitest 23 passed, tsc clean, build succeeded.
+  - Acceptance: all green. Commit M1-M3 as separate conventional commits on the feat branch; push feat to `origin/feat/strategy-checklist-live-filter` (9 commits currently unpushed).
+
+### Part R — Rollback traces (on `main`, before merging)
+
+- [ ] **R1 — Tag + backup branch on main's current HEAD**
+  ```bash
+  git checkout main && git pull --ff-only origin main
+  git tag -a pre-merge-strategy-checklist -m "main HEAD before merging feat/strategy-checklist-live-filter"
+  git branch backup/main-pre-strategy-checklist
+  ```
+  - Why both: a tag is the durable, nameable restore point; the branch is a movable secondary reference.
+    Neither requires force-push (banned by CLAUDE.md) to use for rollback.
+
+### Part X — Merge (local, do not push yet)
+
+- [ ] **X1 — `--no-ff` merge locally**
+  ```bash
+  git merge --no-ff feat/strategy-checklist-live-filter -m "Merge feat/strategy-checklist-live-filter into main"
+  ```
+  - `--no-ff` (not rebase, not reset) is deliberate: it creates exactly **one** merge commit as the
+    single revert point for the entire 24-commit feature (`git revert -m 1 <sha>` later undoes all of
+    it in one step), while preserving granular history for bisecting. Expect zero conflicts per the
+    verified facts above; if Git does flag anything, it will be on the two cherry-picked files
+    (`api/config.py`, `railpack.json`) — resolve by confirming the content is identical, not by picking
+    a side blindly.
+- [ ] **X2 — Re-run the full three-suite gate on the merged tree** (same commands as M4). Do not push
+  until this is green.
+
+### Part W — Production wiring (set env vars BEFORE pushing the merge)
+
+- [ ] **W1 — Railway: set `CORS_ORIGINS`**
+  - Service `lottonz-production` → Variables → `CORS_ORIGINS=https://lottonz.jncrd.dev` (exact scheme + host, no trailing slash — matching is exact-string, not regex). Safe to set now; only widens what the currently-deployed API accepts.
+- [ ] **W2 — Vercel: set `VITE_API_BASE_URL`**
+  - Project serving `lottonz.jncrd.dev` → Settings → Environment Variables (Production scope) →
+    `VITE_API_BASE_URL=https://lottonz-production.up.railway.app` (no `/docs`, no trailing slash).
+  - Do this **before** the push in W3 — Vercel doesn't rebuild on an env var save alone, but the next
+    push does, and it must pick up the new value on that same build, not a subsequent one.
+- [ ] **W3 — Push the merge**
+  ```bash
+  git push origin main
+  git push origin pre-merge-strategy-checklist
+  ```
+  - This single push triggers both platforms' auto-deploy: Railway rebuilds the API (with CORS already
+    correct from W1), Vercel rebuilds the frontend (with the API base URL already correct from W2). No
+    broken intermediate window on either side.
+
+### Part V — Verification
+
+- [ ] **V1 — Railway health**: `GET https://lottonz-production.up.railway.app/health` → 200,
+  `draws_loaded` ≈ 1874, `version` bumped if `api/__version__.py` changed.
+- [ ] **V2 — Browser end-to-end (not curl — CORS failures are invisible to curl)**: open
+  `https://lottonz.jncrd.dev` in a real browser, DevTools → Network. Run "generate your own" with a
+  2-of-5 strategy subset. Confirm: request goes to `lottonz-production.up.railway.app/predict/strategies/weighted`
+  (not `localhost:8000`), returns 200, no CORS error in console, results render.
+- [ ] **V3 — Static data + SPA fallback unaffected**: `results.json`/`predictions.json` load same-origin;
+  hard-refresh on a non-root route doesn't 404 (`Frontend/vercel.json` rewrite).
+- [ ] **V4 — Rate limit spot-check**: confirm the new `/predict/strategies/weighted` limiter (M1) returns
+  429 on the 31st request within a minute, and that `/health` is unaffected.
+
+### Rollback playbook (runbook, not a checklist — read before you need it)
+
+- **Fastest, no git needed:** Railway dashboard → Deployments → redeploy the prior artifact. Vercel
+  dashboard → Deployments → Promote the prior deployment to Production. Neither requires touching git.
+- **Source-level:** `git revert -m 1 <merge-sha> && git push origin main`. **Trap:** this marks the
+  feature as "already merged" to Git — re-landing it later requires reverting the revert, not a plain
+  re-merge. Prefer the dashboard rollback above for a quick production fix; use `git revert` only if the
+  bug is in the source itself and needs to stay reverted.
+- **Do not** `git reset --hard` + force-push `main` — forbidden by CLAUDE.md and by the fact that main
+  is shared/deployed. The pushed tag `pre-merge-strategy-checklist` and branch
+  `backup/main-pre-strategy-checklist` exist so a hard reset is never the only option, but use revert or
+  the platform dashboards instead.
+- **Watch for drift:** a partial rollback (source reverted but one platform not yet redeployed, or vice
+  versa) can leave the API and the static site disagreeing on data — roll back both sides together.
+
+### Explicitly deferred (tracked, not blocking this merge)
+
+- [ ] **S6 — offline-mode fallback** and **[ ] S7 — end-to-end manual verification** (above) remain
+  unchecked on the feat branch. Decision: merge without them — they're a resilience/UX enhancement for
+  API downtime, not a correctness blocker for the wiring itself. Do them as follow-up commits directly
+  on `main` once merged.

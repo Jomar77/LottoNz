@@ -9,8 +9,7 @@ pip install -r requirements.txt
 ## Setup Tasks
 ```bash
 # Run as Administrator
-setup_scheduler.bat      # Creates weekly Sunday 5 PM task
-run_on_startup.bat       # Creates startup catch-up task
+python scripts/run_scheduler.py   # Creates weekly Sunday 5 PM task + startup catch-up task
 ```
 
 ## Testing
@@ -63,8 +62,7 @@ python dataScrape\scheduler.py
 - `Backend/dataScrape/scheduler.py` - Scheduling logic
 - `Backend/dataScrape/last_run.json` - Run tracker (auto-generated)
 - `Backend/dataScrape/scraper.log` - Log file (auto-generated)
-- `Backend/setup_scheduler.bat` - Weekly task setup
-- `Backend/run_on_startup.bat` - Startup task setup
+- `research/scripts/run_scheduler.py` - Weekly + startup task setup
 - `Backend/README.md` - Detailed documentation
 - `SETUP_GUIDE.md` - Complete setup instructions
 
