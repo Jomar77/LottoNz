@@ -97,6 +97,11 @@ domain.
 | Root directory | *(leave unset — repo root)* | See §0. Isolating to `api/` breaks imports and data paths |
 | Builder | Railpack (default) | Do not switch to Nixpacks (legacy) |
 | Build command | `pip install -r api/requirements.txt` | No root `requirements.txt` exists; auto-detection has nothing to find. This one file is sufficient — the research modules the API imports need only numpy/pandas/scipy, never the scraper deps |
+| Start command | `python -m uvicorn api.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"` | Flag-by-flag rationale below. Note the `python -m` prefix — see the PATH gotcha below the table |
+| Healthcheck path | `/health` | Returns `{status, version, draws_loaded}`; Railway won't route traffic to a deploy until this passes |
+| Healthcheck timeout | ~100 s | The startup lifespan hook loads `results.json` and builds the DataFrame before the app is ready |
+| Restart policy | On failure | Avoids restart-looping a genuinely broken deploy |
+| Watch paths | `api/**`, `research/**`, `Frontend/public/results.json`, `Frontend/public/predictions.json` | Frontend-UI-only commits must not redeploy the API; scraper data commits must (the API serves predictions computed from that data) |
 
 **Required: root-level `railpack.json`.** Because the build root stays at the repo root
 (§0) and no Python marker file (`requirements.txt`, `pyproject.toml`, `Pipfile`,
@@ -116,11 +121,16 @@ binary in the image to run it. Commit a `railpack.json` at the **repo root** (no
 
 This only selects the language runtime; the Build/Start commands above still come from
 the service settings and are unaffected.
-| Start command | `uvicorn api.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"` | Flag-by-flag rationale below |
-| Healthcheck path | `/health` | Returns `{status, version, draws_loaded}`; Railway won't route traffic to a deploy until this passes |
-| Healthcheck timeout | ~100 s | The startup lifespan hook loads `results.json` and builds the DataFrame before the app is ready |
-| Restart policy | On failure | Avoids restart-looping a genuinely broken deploy |
-| Watch paths | `api/**`, `research/**`, `Frontend/public/results.json`, `Frontend/public/predictions.json` | Frontend-UI-only commits must not redeploy the API; scraper data commits must (the API serves predictions computed from that data) |
+
+**Required: `python -m uvicorn`, not a bare `uvicorn` start command.** Even with the
+provider forced and `pip install` succeeding at build time, a bare `uvicorn ...` start
+command fails at runtime with `uvicorn: command not found` and the healthcheck times out
+(`1/1 replicas never became healthy`). mise (which Railpack uses to manage the Python
+install) puts `python`/`pip` shims on `PATH` in the runtime image, but pip-installed
+console scripts like the `uvicorn` binary land in a directory that isn't added to `PATH`
+there. Invoking it as a module (`python -m uvicorn ...`) only needs `python` on `PATH`
+plus `uvicorn` importable from site-packages — both already true — and sidesteps the gap
+entirely.
 
 **Start command, flag by flag:**
 
