@@ -182,7 +182,7 @@ export function generateNumbers(
 // Strategy-based generation engine
 // ---------------------------------------------------------------------------
 
-function calculateRecentFrequencies(historicalData: LotteryResult[], count = 104): number[] {
+function calculateRecentFrequencies(historicalData: LotteryResult[], count = 30): number[] {
   const recent = historicalData.slice(0, count);
   const freq = new Array(40).fill(0);
   for (const result of recent) {
