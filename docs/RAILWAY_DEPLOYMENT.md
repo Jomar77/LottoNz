@@ -4,7 +4,7 @@
 to the frontend already live on Vercel at **https://lottonz.jncrd.dev** (currently not
 connected to any backend — the "generate your own" flow silently targets
 `http://localhost:8000` because `VITE_API_BASE_URL` was never set). Executed after
-`restore/prediction-api` is merged to `main`. Written 2026-07-03, revised for the
+`feat/strategy-checklist-live-filter` is merged to `main`. Written 2026-07-03, revised for the
 Vercel-frontend split. Reviewed by a cloud-engineering pass and a devil's-advocate
 pass; disagreements are resolved and noted inline.
 
@@ -38,16 +38,15 @@ Vercel → redeploy frontend → end-to-end checks.
 
 ## 1. Pre-deployment checklist
 
-- [ ] `restore/prediction-api` merged to `main` and pushed to GitHub; full test suite green.
+- [ ] `feat/strategy-checklist-live-filter` merged to `main` and pushed to GitHub; full test suite green.
 - [ ] Railway account exists; the Railway GitHub App is installed and granted access to this repo.
 - [ ] Access to the Vercel project that serves `lottonz.jncrd.dev` (you'll need to add
       an environment variable and trigger a redeploy).
-- [ ] **Decide on the unlimited endpoint (recommended: fix before deploy).**
-      `/predict/strategies/weighted` has **no** rate limit — only `weighted.py` and
-      `strategies.py` carry the `30/minute` decorator. It is likely the heaviest
-      endpoint (strategy engine + minimal-swap repair) **and it is the exact endpoint
-      the frontend calls** (`dataService.ts`). Either add the same limiter decorator
-      before deploying, or explicitly accept the risk with a monitoring note (§7).
+- [x] **Rate limit `/predict/strategies/weighted`.** It is the heaviest endpoint
+      (strategy engine + minimal-swap repair) **and it is the exact endpoint the
+      frontend calls** (`dataService.ts`). It now carries the same `30/minute`
+      decorator as `weighted.py` and `strategies.py` — done as part of the merge to
+      `main` (see `PLAN.md` §M1).
 - [ ] **Decide: Railway-generated domain vs custom API subdomain.** You own
       `jncrd.dev`, so consider attaching e.g. `api.jncrd.dev` (or
       `lottonz-api.jncrd.dev`) as a Railway custom domain (simple CNAME). Strongly
@@ -80,6 +79,11 @@ CLI alternative: `railway init --name lottonz`, then `railway add --service lott
 **Settings → Networking → Generate Domain** (or `railway domain`) and record the
 `*.up.railway.app` hostname — or attach the custom domain decided in §1 (Railway shows
 the CNAME target to add in your DNS; propagation is usually minutes).
+
+**Confirmed for this deploy:** the generated hostname is
+`https://lottonz-production.up.railway.app` — `/health` returns 200 (verified). No
+custom domain was attached; the guide's "generated vs custom" decision (§1) resolved
+in favor of the generated `up.railway.app` hostname.
 
 You need this hostname in two places later: nowhere on Railway itself, but in Vercel's
 `VITE_API_BASE_URL` (§5). Railway **private networking is irrelevant** in this
@@ -169,10 +173,10 @@ bundle's API base URL defaulted to `http://localhost:8000` at build time, so eve
 environment variable plus a rebuild:
 
 1. Vercel dashboard → the project serving `lottonz.jncrd.dev` → **Settings →
-   Environment Variables** → add `VITE_API_BASE_URL` = `https://<api-domain>` (the
-   Railway-generated hostname or your custom `api.jncrd.dev`). No trailing slash.
-   Scope it to **Production** (add Preview too only if you also added preview origins
-   to `CORS_ORIGINS` — see §4).
+   Environment Variables** → add `VITE_API_BASE_URL` =
+   `https://lottonz-production.up.railway.app` (the confirmed Railway-generated
+   hostname for this deploy). No trailing slash. Scope it to **Production** (add
+   Preview too only if you also added preview origins to `CORS_ORIGINS` — see §4).
 2. **Redeploy the frontend.** This is mandatory, not optional: Vite env vars are
    build-time constants, so the variable does nothing until a new build bakes it in.
    Trigger via Deployments → Redeploy (with build cache off, to be safe) or push any
@@ -207,13 +211,13 @@ fresh — the same class of drift the review flagged.
 
 | # | Check | Pass criterion |
 |---|---|---|
-| 1 | API health | `GET https://<api-domain>/health` → 200 with `"status":"ok"`, `"version":"1.0.0"`, `"draws_loaded"` ≈ 1874 |
+| 1 | API health | `GET https://lottonz-production.up.railway.app/health` → 200 with `"status":"ok"`, `"version":"1.0.0"`, `"draws_loaded"` ≈ 1874 |
 | 2 | API docs | `/docs` loads Swagger UI; "Try it out" on `GET /predict/weighted` returns a ticket array |
 | 3 | Rate limiting | 31 requests to `/predict/weighted` **or** `/predict/strategies` within a minute → 31st is `429`, responses carry `X-RateLimit-Limit` / `X-RateLimit-Remaining` headers. **Do not test against `/predict/strategies/weighted`** — it has no limiter (§1) and will falsely look broken |
 | 4 | Per-client limiting | The 429 applies per client IP, not globally — a second network/device still gets 200s while the first is throttled. Proves the proxy-header flags took effect; if *everyone* gets throttled together, the limiter is keying on Railway's edge IP |
 | 5 | CORS enforced | Browser devtools on `https://lottonz.jncrd.dev`: API fetches succeed with no console CORS errors. A request with a forged `Origin: https://evil.example` gets no `Access-Control-Allow-Origin` back. A `429` response still carries the CORS header (already covered by the H1/H2 test suite; spot-check live) |
 | 6 | Frontend static data | `lottonz.jncrd.dev` renders; `/results.json` and `/predictions.json` load same-origin from Vercel |
-| 7 | End-to-end | On `lottonz.jncrd.dev`, the "generate your own" flow calls `<api-domain>/predict/strategies/weighted` (visible in the Network tab) and renders results — proves the new `VITE_API_BASE_URL` was baked into the Vercel build. If it still calls `localhost:8000`, the redeploy in §5.2 didn't happen or used a cached build |
+| 7 | End-to-end | On `lottonz.jncrd.dev`, the "generate your own" flow calls `lottonz-production.up.railway.app/predict/strategies/weighted` (visible in the Network tab) and renders results — proves the new `VITE_API_BASE_URL` was baked into the Vercel build. If it still calls `localhost:8000`, the redeploy in §5.2 didn't happen or used a cached build |
 | 8 | SPA fallback | Hard-refresh on a non-root path of `lottonz.jncrd.dev` does not 404 (`vercel.json` rewrite) |
 | 9 | Watch-path isolation | Push a `Frontend/src/**`-only commit → Vercel redeploys, Railway does **not**. Push an `api/**`-only commit → Railway redeploys, Vercel's build is wasted-but-harmless (or skipped, per its ignored-build-step config) |
 | 10 | Version single-sourcing | Bump `api/__version__.py`, push, confirm `/health` reports the new version |
