@@ -26,6 +26,46 @@ const STRATEGY_DEFS: StrategyDef[] = [
   { id: 'random',  name: 'Pure Random',  desc: 'Crypto quick pick — every ball equally likely.',              color: '#6b7280', Icon: Shuffle },
 ];
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const prefBtn = (active: boolean, color: 'base' | 'blue', small?: boolean) => {
+  const state = active
+    ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
+    : 'bg-white text-gray-700 border-gray-300';
+  return small
+    ? `flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all border ${state}`
+    : `flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all border ${state}`;
+};
+
+function PrefRow<T extends string>({
+  label,
+  options,
+  value,
+  onSelect,
+  color,
+  small,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onSelect: (opt: T) => void;
+  color: 'base' | 'blue';
+  small?: boolean;
+}) {
+  return (
+    <div className={`flex items-center ${small ? 'gap-3.5' : 'gap-4'}`}>
+      <label className={`${small ? 'w-28' : 'w-36'} flex-shrink-0 text-sm font-medium text-gray-700`}>{label}</label>
+      <div className={`flex ${small ? 'gap-1.5' : 'gap-2'} flex-1`}>
+        {options.map(opt => (
+          <button key={opt} onClick={() => onSelect(opt)} className={prefBtn(value === opt, color, small)}>
+            {capitalize(opt)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [data, setData] = useState<LotteryResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -216,20 +256,6 @@ function App() {
 
   const segBtn = (active: boolean, activeClass: string) =>
     `px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${active ? activeClass : 'bg-transparent text-gray-500 hover:text-gray-700'}`;
-
-  const prefBtn = (active: boolean, color: 'base' | 'blue') =>
-    `flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all border ${
-      active
-        ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
-        : 'bg-white text-gray-700 border-gray-300'
-    }`;
-
-  const prefBtnSm = (active: boolean, color: 'base' | 'blue') =>
-    `flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all border ${
-      active
-        ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
-        : 'bg-white text-gray-700 border-gray-300'
-    }`;
 
   return (
     <div className="min-h-screen py-8 px-4">
@@ -517,36 +543,27 @@ function App() {
                     <p className="text-xs text-gray-500 leading-relaxed">
                       Hybrid Gaussian weighting over historical frequency. Shape the bell curve, then generate.
                     </p>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Spread</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['tight', 'wide', 'mixed'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, spread: opt })} className={prefBtn(preferences.spread === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Leaning</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['left', 'middle', 'right'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, leaning: opt })} className={prefBtn(preferences.leaning === opt, 'blue')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Consecutive Numbers</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['yes', 'no'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, consecutive: opt })} className={prefBtn(preferences.consecutive === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    <PrefRow
+                      label="Spread"
+                      options={['tight', 'wide', 'mixed'] as const}
+                      value={preferences.spread}
+                      onSelect={opt => setPreferences({ ...preferences, spread: opt })}
+                      color="base"
+                    />
+                    <PrefRow
+                      label="Leaning"
+                      options={['left', 'middle', 'right'] as const}
+                      value={preferences.leaning}
+                      onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
+                      color="blue"
+                    />
+                    <PrefRow
+                      label="Consecutive Numbers"
+                      options={['yes', 'no'] as const}
+                      value={preferences.consecutive}
+                      onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
+                      color="base"
+                    />
                   </div>
                 )}
 
@@ -595,36 +612,30 @@ function App() {
                     {/* Refine Weighting */}
                     <div className="mt-1.5 pt-3.5 border-t border-gray-200 flex flex-col gap-2.5">
                       <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Refine Weighting</span>
-                      <div className="flex items-center gap-3.5">
-                        <label className="w-28 flex-shrink-0 text-sm font-medium text-gray-700">Leaning</label>
-                        <div className="flex gap-1.5 flex-1">
-                          {(['left', 'middle', 'right'] as const).map(opt => (
-                            <button key={opt} onClick={() => setPreferences({ ...preferences, leaning: opt })} className={prefBtnSm(preferences.leaning === opt, 'blue')}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3.5">
-                        <label className="w-28 flex-shrink-0 text-sm font-medium text-gray-700">Spread</label>
-                        <div className="flex gap-1.5 flex-1">
-                          {(['tight', 'wide', 'mixed'] as const).map(opt => (
-                            <button key={opt} onClick={() => setPreferences({ ...preferences, spread: opt })} className={prefBtnSm(preferences.spread === opt, 'base')}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3.5">
-                        <label className="w-28 flex-shrink-0 text-sm font-medium text-gray-700">Consecutive</label>
-                        <div className="flex gap-1.5 flex-1">
-                          {(['yes', 'no'] as const).map(opt => (
-                            <button key={opt} onClick={() => setPreferences({ ...preferences, consecutive: opt })} className={prefBtnSm(preferences.consecutive === opt, 'base')}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      <PrefRow
+                        label="Leaning"
+                        options={['left', 'middle', 'right'] as const}
+                        value={preferences.leaning}
+                        onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
+                        color="blue"
+                        small
+                      />
+                      <PrefRow
+                        label="Spread"
+                        options={['tight', 'wide', 'mixed'] as const}
+                        value={preferences.spread}
+                        onSelect={opt => setPreferences({ ...preferences, spread: opt })}
+                        color="base"
+                        small
+                      />
+                      <PrefRow
+                        label="Consecutive"
+                        options={['yes', 'no'] as const}
+                        value={preferences.consecutive}
+                        onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
+                        color="base"
+                        small
+                      />
                     </div>
                   </div>
                 )}
@@ -636,36 +647,27 @@ function App() {
                       Powered by the same 5-strategy model as the historical predictions, with your
                       constraints enforced live by the prediction API. Returns up to 5 sets per request.
                     </p>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Spread</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['tight', 'wide', 'mixed'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, spread: opt })} className={prefBtn(preferences.spread === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Leaning</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['left', 'middle', 'right'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, leaning: opt })} className={prefBtn(preferences.leaning === opt, 'blue')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <label className="w-36 flex-shrink-0 text-sm font-medium text-gray-700">Consecutive Numbers</label>
-                      <div className="flex gap-2 flex-1">
-                        {(['yes', 'no'] as const).map(opt => (
-                          <button key={opt} onClick={() => setPreferences({ ...preferences, consecutive: opt })} className={prefBtn(preferences.consecutive === opt, 'base')}>
-                            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    <PrefRow
+                      label="Spread"
+                      options={['tight', 'wide', 'mixed'] as const}
+                      value={preferences.spread}
+                      onSelect={opt => setPreferences({ ...preferences, spread: opt })}
+                      color="base"
+                    />
+                    <PrefRow
+                      label="Leaning"
+                      options={['left', 'middle', 'right'] as const}
+                      value={preferences.leaning}
+                      onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
+                      color="blue"
+                    />
+                    <PrefRow
+                      label="Consecutive Numbers"
+                      options={['yes', 'no'] as const}
+                      value={preferences.consecutive}
+                      onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
+                      color="base"
+                    />
                   </div>
                 )}
 
