@@ -4,6 +4,7 @@
   "steps": {
     "install": {
       "commands": [
+        { "src": "api/requirements.txt", "dest": "api/requirements.txt" },
         "pip install --no-cache-dir -r api/requirements.txt"
       ]
     }
