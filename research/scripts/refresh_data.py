@@ -13,7 +13,9 @@ Usage
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -29,6 +31,27 @@ from src.core.prediction_engine import (  # noqa: E402
     DATA_PATH,
     OUTPUT_PATH,
 )
+
+SITEMAP_PATH = _BACKEND_ROOT.parent / "Frontend" / "public" / "sitemap.xml"
+
+
+def stamp_sitemap(sitemap_path: Path, today: date | None = None) -> None:
+    """Rewrite every <lastmod> in the sitemap with today's date.
+
+    Keeps the freshness signal honest: the sitemap is restamped whenever the
+    committed data artifacts (results.json / predictions.json) change.
+    No-op when the sitemap does not exist (injectable date for testability).
+    """
+    if not sitemap_path.exists():
+        return
+    stamp = (today or date.today()).isoformat()
+    text = sitemap_path.read_text(encoding="utf-8")
+    text = re.sub(
+        r"<lastmod>\d{4}-\d{2}-\d{2}</lastmod>",
+        f"<lastmod>{stamp}</lastmod>",
+        text,
+    )
+    sitemap_path.write_text(text, encoding="utf-8")
 
 
 def refresh_data(
@@ -69,6 +92,8 @@ def main() -> None:
         refresh_data(results_path=DATA_PATH)
     else:
         refresh_data()
+
+    stamp_sitemap(SITEMAP_PATH)
 
 
 if __name__ == "__main__":
