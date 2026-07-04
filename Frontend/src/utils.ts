@@ -324,3 +324,23 @@ export function validatePredictionSet(set: PredictionSet): boolean {
 export function orderPredictionSets(sets: PredictionSet[]): PredictionSet[] {
   return sets.filter(validatePredictionSet).sort((a, b) => a.id - b.id);
 }
+
+// ---------------------------------------------------------------------------
+// B2 — Data staleness indicator
+// ---------------------------------------------------------------------------
+
+export type DataFreshness = 'fresh' | 'stale';
+
+// Scraper refreshes the data every ~30 days; give a few days' grace before warning.
+const STALE_AFTER_DAYS = 35;
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+// `now` is injectable (defaults to the real current time) so callers get stable,
+// reproducible results in tests — mirrors the `reference_date`/`generated_at`
+// injection convention used in research/src/core/prediction_engine.py.
+export function getDataFreshness(latestDateIso: string, now: Date = new Date()): DataFreshness {
+  const latest = new Date(latestDateIso);
+  if (Number.isNaN(latest.getTime())) return 'stale';
+  const diffDays = (now.getTime() - latest.getTime()) / MS_PER_DAY;
+  return diffDays > STALE_AFTER_DAYS ? 'stale' : 'fresh';
+}
