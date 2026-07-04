@@ -224,3 +224,79 @@ are unaffected.
 - Added a "silent invalidation" concern (UX review): a staleness cue on the
   displayed tickets when any input (including the date) has changed since the
   last "Generate" click.
+
+## Reliability hardening — Workstream A (DevOps: CI, Dependabot, security headers)
+
+Branch: `feat/reliability-hardening`. Scope was CI/CD, Dependabot, and
+security headers only — `Frontend/src/**` untouched (owned by the parallel
+UX workstream in the same working tree).
+
+### A1 — `.github/workflows/ci.yml` (commit `90f1407`)
+- Two parallel jobs on `push`/`pull_request` (all branches): `python-tests`
+  (research + api pytest) and `frontend` (vitest, `tsc --noEmit`, Vite build).
+- Pinned `python-version: "3.14"` in `actions/setup-python` to match the
+  locally installed Python 3.14.5 and CLAUDE.md's stated target. GitHub's
+  hosted-runner Python manifest tracks new CPython releases including patch
+  versions, so 3.14 should resolve on `ubuntu-latest`; if a runner ever lacks
+  it, the fix is a one-line version bump in this file — flagging here per
+  CLAUDE.md's guidance on version pin decisions.
+- Verified `git ls-files` before writing paths: the tracked directory is
+  `Frontend/` (capital F). **Caveat for the team:** an untracked file
+  `frontend/src/components/ErrorBoundary.test.tsx` (lowercase `frontend`)
+  appeared mid-session from the UX workstream. On a case-insensitive
+  Windows filesystem this may resolve to the same directory as `Frontend/`,
+  but if it's ever committed with the lowercase path, `git ls-files` will
+  carry both cases and the CI workflow's `working-directory: Frontend` /
+  `cache-dependency-path: Frontend/package-lock.json` will not match it.
+  Not fixed here — outside this item's file ownership — but worth the UX
+  teammate double-checking `git add` picked up the capitalized path.
+- YAML validated locally with `yaml.safe_load` (pyyaml already available).
+
+### A2 — `.github/dependabot.yml` (commit `9237ae4`)
+- Ecosystems: `npm` (`/Frontend`), `pip` (`/api`, `/research`),
+  `github-actions` (`/`). Weekly schedule, `open-pull-requests-limit: 5` each.
+- YAML validated locally the same way.
+
+### A3 — Security headers (commit `4ca1de2`)
+- **`Frontend/vercel.json`**: added a `headers` block for `/(.*)` alongside
+  the existing SPA rewrite (kept intact) — `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,
+  `Permissions-Policy` disabling camera/mic/geolocation, HSTS
+  (`max-age=63072000; includeSubDomains`), and a CSP:
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data:; connect-src 'self' https://lottonz-production.up.railway.app;
+  frame-ancestors 'none'; object-src 'none'; base-uri 'self'`.
+  - Verified `Frontend/index.html` before writing `script-src`: the only
+    `<script>` tags are the Vite module entry (`type="module"`) and a
+    `type="application/ld+json"` structured-data block (a data block, not
+    executed) — no inline/executable JS, so `script-src 'self'` (no
+    `'unsafe-inline'`) is safe and does not require a nonce/hash scheme.
+  - **Not independently verified in this session:** the Google Search
+    Console verification file (`Frontend/public/googledb29d7c349f90f83.html`,
+    added in commit `4f8b186`) and `og-image.png` are served under the same
+    catch-all rewrite that maps every path to `/` — that rewrite predates
+    this change and is out of scope for Workstream A, but the human should
+    confirm on the Vercel preview that the verification file still returns
+    its own content (not `index.html`) with the new headers attached, since
+    a broken verification file would be a silent SEO regression these
+    headers wouldn't surface.
+  - **Human action before promoting:** load the Vercel preview deploy with
+    the CSP live and confirm the app renders, fetches from the Railway API,
+    and the JSON-LD/OG tags still validate — CSP mistakes only surface at
+    runtime in the browser console, not in any of the automated test suites.
+- **`api/main.py`**: TDD — `api/tests/test_security_headers.py` written
+  first and confirmed failing (4/4) before implementation. Added an
+  `@app.middleware("http")` function (`add_security_headers`) that sets
+  `X-Content-Type-Options`, `Referrer-Policy`, and `Strict-Transport-Security`
+  on every response, including 404s/errors. HSTS is included at the app
+  layer per the plan's note (standard practice even with Railway
+  terminating TLS in front). Full api suite: `python -m pytest api/tests/ -q`
+  → **90 passed**.
+
+### Decisions log
+- Python CI version: **3.14** (matches local env + CLAUDE.md; documented
+  fallback above if unavailable on runners).
+- CSP: shipped (not omitted) — index.html has no inline executable script,
+  so risk of breaking the site is low; still needs the human preview check
+  above before promoting to production.
+- No new dependencies introduced by Workstream A.
