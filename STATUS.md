@@ -300,3 +300,94 @@ UX workstream in the same working tree).
   so risk of breaking the site is low; still needs the human preview check
   above before promoting to production.
 - No new dependencies introduced by Workstream A.
+
+## Reliability hardening — Workstream B (UX: frontend resilience)
+
+Branch: `feat/reliability-hardening`. Scope was `Frontend/src/**` only —
+`vercel.json`, `.github/`, and `api/` untouched.
+
+**Case-sensitivity note for Workstream A:** the "lowercase `frontend`"
+untracked path Workstream A flagged above was this workstream's own
+in-progress files, seen via `git status` before staging. Windows/NTFS is
+case-insensitive so it's one physical directory; every file was staged and
+committed using the tracked `Frontend/` (capital F) path explicitly
+(`git add "Frontend/src/..."`), confirmed after each commit with
+`git ls-files | grep -i <name>` — no duplicate-case entries exist in the
+tree. No action needed on Workstream A's side.
+
+### B1 — React ErrorBoundary (commit `d184c45`)
+- `Frontend/src/components/ErrorBoundary.tsx` (class component,
+  `getDerivedStateFromError` + `componentDidCatch`), wrapping `<App />` in
+  `Frontend/src/main.tsx` (inside `<React.StrictMode>`) so it catches
+  render-time errors anywhere in the tree.
+- Fallback: site name, "Something went wrong" message, a Reload button
+  (`window.location.reload()`), styled to match the existing white-card/
+  Tailwind conventions.
+- TDD: `ErrorBoundary.test.tsx` written first — failed with "Failed to
+  resolve import './ErrorBoundary'" (module didn't exist), confirmed red,
+  then implemented. 3 tests: renders children normally, shows fallback on
+  a child throw, Reload button calls `window.location.reload`.
+- Known limitation (inherent to React error boundaries, not a gap in this
+  work): only catches errors during render/lifecycle of class and function
+  components below it — does not catch errors in event handlers, async
+  code (e.g. the `fetch` calls in `App.tsx`), or the boundary's own render.
+  Those paths already have their own `error`/`liveError` state handling.
+
+### B2 — Data staleness indicator (commit `a8c58fc`)
+- `getDataFreshness(latestDateIso, now = new Date())` added to
+  `Frontend/src/utils.ts`. Returns `'stale'` once the latest draw date is
+  more than 35 days old (scraper refreshes every ~30 days, so this gives a
+  few days' grace) or if the date string doesn't parse (fails safe toward
+  surfacing a problem, not hiding it). `now` is injectable, mirroring the
+  `reference_date`/`generated_at` injection convention already used in
+  `research/src/core/prediction_engine.py`.
+- `Frontend/src/components/DataFreshnessNote.tsx` renders "Data updated:
+  `<date>`" and, when stale, an amber warning icon/message — wired into
+  `App.tsx` directly under the existing "Based on N historical draws" line
+  in the Latest Result panel. Uses the already-loaded `results.json` latest
+  draw date rather than fetching `predictions.json` separately, to avoid
+  adding a new network call for this feature.
+- TDD: `utils.test.ts` (7 cases covering fresh/stale/boundary-at-34-36-days/
+  future-date/unparseable-date/default-now) and
+  `DataFreshnessNote.test.tsx` (2 cases) both written first and confirmed
+  red (`getDataFreshness is not a function` / unresolved import) before
+  implementation. A light integration assertion was also added to
+  `App.test.tsx` confirming the note renders with the correct date —
+  deliberately does **not** assert stale/fresh styling there, since that
+  would tie an App-level test to the real wall clock; the freshness logic
+  itself is fully covered by the injected-`now` unit tests.
+- **Caveat:** in the actual repo data right now, `results.json`'s latest
+  draw (`2026-05-09`) is 56 days before today's logical date (2026-07-04),
+  so this indicator will show as **stale** in the live dev/preview build —
+  that's a real, correctly-surfaced signal (`research/scripts/refresh_data.py`
+  hasn't been re-run recently), not a bug in this feature.
+
+### B3 — Error-state retry (commit `d5b684b`)
+- Reviewed the existing full-page data-load failure path
+  (`error`/`setError` in `App.tsx`): it showed a red message box with no
+  way to recover except a manual browser refresh — a dead end, as the plan
+  anticipated.
+- `loadData` (previously an effect-local async function, fire-and-forget on
+  mount only) is now a `useCallback` so it can be re-invoked; the `useEffect`
+  just calls it once on mount as before (dependency array `[loadData]`,
+  `loadData` itself has an empty dependency array so identity is stable —
+  no extra fetches introduced). Added a "Retry" button next to the error
+  message that calls the same `loadData`.
+- TDD: test asserted a `Retry` button appears on failure and that clicking
+  it successfully refetches and clears the error — written first, confirmed
+  red (`Unable to find role="button" name /retry/i`), then implemented.
+- Did not touch `liveError` (the Strategies-tab live-API error) — that path
+  already has an obvious recovery route (change settings, click Generate
+  again) and was out of this item's literal scope ("full-page data-load
+  failure state").
+
+### B4 — Full suite verification
+- `npm run test` → **96 passed** (7 test files; started this workstream at
+  82 passed/5 files, +14 new tests across 3 new/expanded files).
+- `npx tsc --noEmit` → exit 0.
+- `npm run build` → succeeds (`dist/index.html` 8.22 kB, JS 181.30 kB /
+  gzip 57.07 kB — no meaningful bundle-size change from these additions).
+- No new dependencies added.
+- Nothing for a human to approve before merge on this workstream's side;
+  the CSP/preview verification called out in Workstream A's notes is the
+  only pending human action for the branch as a whole.
