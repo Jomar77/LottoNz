@@ -132,6 +132,11 @@ describe('getDataFreshness', () => {
     expect(getDataFreshness('2026-05-31', now)).toBe('fresh'); // 34 days old
   });
 
+  it('is fresh at exactly 35 days old (boundary is > 35, not >=)', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-05-30', now)).toBe('fresh'); // exactly 35 days old
+  });
+
   it('is stale once past the 35-day threshold', () => {
     const now = new Date('2026-07-04T00:00:00Z');
     expect(getDataFreshness('2026-05-09', now)).toBe('stale'); // 56 days old
