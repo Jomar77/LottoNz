@@ -136,6 +136,21 @@ describe('data-window date picker', () => {
   });
 });
 
+describe('data-load error retry (B3)', () => {
+  it('shows a retry button on load failure and refetches successfully on click', async () => {
+    vi.mocked(fetchLotteryData).mockRejectedValueOnce(new Error('network down'));
+    render(<App />);
+
+    await screen.findByText(/failed to load lottery data/i);
+    const retryBtn = screen.getByRole('button', { name: /retry/i });
+
+    fireEvent.click(retryBtn);
+
+    await screen.findByText('Latest Result');
+    expect(screen.queryByText(/failed to load lottery data/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('data freshness note (B2 wiring)', () => {
   it('shows the latest draw date next to the historical-draws count', async () => {
     render(<App />);

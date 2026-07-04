@@ -136,22 +136,23 @@ function App() {
   const scrollZoneRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true);
-        const results = await fetchLotteryData();
-        setData(results);
-        setError(null);
-      } catch (err) {
-        setError('Failed to load lottery data. Please try again later.');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const results = await fetchLotteryData();
+      setData(results);
+      setError(null);
+    } catch (err) {
+      setError('Failed to load lottery data. Please try again later.');
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-    loadData();
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   useEffect(() => {
     if (showPickerModal && pickerRef.current) {
@@ -798,8 +799,14 @@ function App() {
 
                 {error && (
                   <div className="px-6 pb-6">
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                      {error}
+                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm flex items-center justify-between gap-3">
+                      <span>{error}</span>
+                      <button
+                        onClick={loadData}
+                        className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 active:scale-95 transition-all"
+                      >
+                        Retry
+                      </button>
                     </div>
                   </div>
                 )}
