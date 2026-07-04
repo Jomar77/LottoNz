@@ -224,3 +224,170 @@ are unaffected.
 - Added a "silent invalidation" concern (UX review): a staleness cue on the
   displayed tickets when any input (including the date) has changed since the
   last "Generate" click.
+
+## Reliability hardening — Workstream A (DevOps: CI, Dependabot, security headers)
+
+Branch: `feat/reliability-hardening`. Scope was CI/CD, Dependabot, and
+security headers only — `Frontend/src/**` untouched (owned by the parallel
+UX workstream in the same working tree).
+
+### A1 — `.github/workflows/ci.yml` (commit `90f1407`)
+- Two parallel jobs on `push`/`pull_request` (all branches): `python-tests`
+  (research + api pytest) and `frontend` (vitest, `tsc --noEmit`, Vite build).
+- Pinned `python-version: "3.14"` in `actions/setup-python` to match the
+  locally installed Python 3.14.5 and CLAUDE.md's stated target. GitHub's
+  hosted-runner Python manifest tracks new CPython releases including patch
+  versions, so 3.14 should resolve on `ubuntu-latest`; if a runner ever lacks
+  it, the fix is a one-line version bump in this file — flagging here per
+  CLAUDE.md's guidance on version pin decisions.
+- Verified `git ls-files` before writing paths: the tracked directory is
+  `Frontend/` (capital F). **Caveat for the team:** an untracked file
+  `frontend/src/components/ErrorBoundary.test.tsx` (lowercase `frontend`)
+  appeared mid-session from the UX workstream. On a case-insensitive
+  Windows filesystem this may resolve to the same directory as `Frontend/`,
+  but if it's ever committed with the lowercase path, `git ls-files` will
+  carry both cases and the CI workflow's `working-directory: Frontend` /
+  `cache-dependency-path: Frontend/package-lock.json` will not match it.
+  Not fixed here — outside this item's file ownership — but worth the UX
+  teammate double-checking `git add` picked up the capitalized path.
+- YAML validated locally with `yaml.safe_load` (pyyaml already available).
+
+### A2 — `.github/dependabot.yml` (commit `9237ae4`)
+- Ecosystems: `npm` (`/Frontend`), `pip` (`/api`, `/research`),
+  `github-actions` (`/`). Weekly schedule, `open-pull-requests-limit: 5` each.
+- YAML validated locally the same way.
+
+### A3 — Security headers (commit `4ca1de2`)
+- **`Frontend/vercel.json`**: added a `headers` block for `/(.*)` alongside
+  the existing SPA rewrite (kept intact) — `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,
+  `Permissions-Policy` disabling camera/mic/geolocation, HSTS
+  (`max-age=63072000; includeSubDomains`), and a CSP:
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data:; connect-src 'self' https://lottonz-production.up.railway.app;
+  frame-ancestors 'none'; object-src 'none'; base-uri 'self'`.
+  - Verified `Frontend/index.html` before writing `script-src`: the only
+    `<script>` tags are the Vite module entry (`type="module"`) and a
+    `type="application/ld+json"` structured-data block (a data block, not
+    executed) — no inline/executable JS, so `script-src 'self'` (no
+    `'unsafe-inline'`) is safe and does not require a nonce/hash scheme.
+  - **Not independently verified in this session:** the Google Search
+    Console verification file (`Frontend/public/googledb29d7c349f90f83.html`,
+    added in commit `4f8b186`) and `og-image.png` are served under the same
+    catch-all rewrite that maps every path to `/` — that rewrite predates
+    this change and is out of scope for Workstream A, but the human should
+    confirm on the Vercel preview that the verification file still returns
+    its own content (not `index.html`) with the new headers attached, since
+    a broken verification file would be a silent SEO regression these
+    headers wouldn't surface.
+  - **Human action before promoting:** load the Vercel preview deploy with
+    the CSP live and confirm the app renders, fetches from the Railway API,
+    and the JSON-LD/OG tags still validate — CSP mistakes only surface at
+    runtime in the browser console, not in any of the automated test suites.
+- **`api/main.py`**: TDD — `api/tests/test_security_headers.py` written
+  first and confirmed failing (4/4) before implementation. Added an
+  `@app.middleware("http")` function (`add_security_headers`) that sets
+  `X-Content-Type-Options`, `Referrer-Policy`, and `Strict-Transport-Security`
+  on every response, including 404s/errors. HSTS is included at the app
+  layer per the plan's note (standard practice even with Railway
+  terminating TLS in front). Full api suite: `python -m pytest api/tests/ -q`
+  → **90 passed**.
+
+### Decisions log
+- Python CI version: **3.14** (matches local env + CLAUDE.md; documented
+  fallback above if unavailable on runners).
+- CSP: shipped (not omitted) — index.html has no inline executable script,
+  so risk of breaking the site is low; still needs the human preview check
+  above before promoting to production.
+- No new dependencies introduced by Workstream A.
+
+## Reliability hardening — Workstream B (UX: frontend resilience)
+
+Branch: `feat/reliability-hardening`. Scope was `Frontend/src/**` only —
+`vercel.json`, `.github/`, and `api/` untouched.
+
+**Case-sensitivity note for Workstream A:** the "lowercase `frontend`"
+untracked path Workstream A flagged above was this workstream's own
+in-progress files, seen via `git status` before staging. Windows/NTFS is
+case-insensitive so it's one physical directory; every file was staged and
+committed using the tracked `Frontend/` (capital F) path explicitly
+(`git add "Frontend/src/..."`), confirmed after each commit with
+`git ls-files | grep -i <name>` — no duplicate-case entries exist in the
+tree. No action needed on Workstream A's side.
+
+### B1 — React ErrorBoundary (commit `d184c45`)
+- `Frontend/src/components/ErrorBoundary.tsx` (class component,
+  `getDerivedStateFromError` + `componentDidCatch`), wrapping `<App />` in
+  `Frontend/src/main.tsx` (inside `<React.StrictMode>`) so it catches
+  render-time errors anywhere in the tree.
+- Fallback: site name, "Something went wrong" message, a Reload button
+  (`window.location.reload()`), styled to match the existing white-card/
+  Tailwind conventions.
+- TDD: `ErrorBoundary.test.tsx` written first — failed with "Failed to
+  resolve import './ErrorBoundary'" (module didn't exist), confirmed red,
+  then implemented. 3 tests: renders children normally, shows fallback on
+  a child throw, Reload button calls `window.location.reload`.
+- Known limitation (inherent to React error boundaries, not a gap in this
+  work): only catches errors during render/lifecycle of class and function
+  components below it — does not catch errors in event handlers, async
+  code (e.g. the `fetch` calls in `App.tsx`), or the boundary's own render.
+  Those paths already have their own `error`/`liveError` state handling.
+
+### B2 — Data staleness indicator (commit `a8c58fc`)
+- `getDataFreshness(latestDateIso, now = new Date())` added to
+  `Frontend/src/utils.ts`. Returns `'stale'` once the latest draw date is
+  more than 35 days old (scraper refreshes every ~30 days, so this gives a
+  few days' grace) or if the date string doesn't parse (fails safe toward
+  surfacing a problem, not hiding it). `now` is injectable, mirroring the
+  `reference_date`/`generated_at` injection convention already used in
+  `research/src/core/prediction_engine.py`.
+- `Frontend/src/components/DataFreshnessNote.tsx` renders "Data updated:
+  `<date>`" and, when stale, an amber warning icon/message — wired into
+  `App.tsx` directly under the existing "Based on N historical draws" line
+  in the Latest Result panel. Uses the already-loaded `results.json` latest
+  draw date rather than fetching `predictions.json` separately, to avoid
+  adding a new network call for this feature.
+- TDD: `utils.test.ts` (7 cases covering fresh/stale/boundary-at-34-36-days/
+  future-date/unparseable-date/default-now) and
+  `DataFreshnessNote.test.tsx` (2 cases) both written first and confirmed
+  red (`getDataFreshness is not a function` / unresolved import) before
+  implementation. A light integration assertion was also added to
+  `App.test.tsx` confirming the note renders with the correct date —
+  deliberately does **not** assert stale/fresh styling there, since that
+  would tie an App-level test to the real wall clock; the freshness logic
+  itself is fully covered by the injected-`now` unit tests.
+- **Caveat:** in the actual repo data right now, `results.json`'s latest
+  draw (`2026-05-09`) is 56 days before today's logical date (2026-07-04),
+  so this indicator will show as **stale** in the live dev/preview build —
+  that's a real, correctly-surfaced signal (`research/scripts/refresh_data.py`
+  hasn't been re-run recently), not a bug in this feature.
+
+### B3 — Error-state retry (commit `d5b684b`)
+- Reviewed the existing full-page data-load failure path
+  (`error`/`setError` in `App.tsx`): it showed a red message box with no
+  way to recover except a manual browser refresh — a dead end, as the plan
+  anticipated.
+- `loadData` (previously an effect-local async function, fire-and-forget on
+  mount only) is now a `useCallback` so it can be re-invoked; the `useEffect`
+  just calls it once on mount as before (dependency array `[loadData]`,
+  `loadData` itself has an empty dependency array so identity is stable —
+  no extra fetches introduced). Added a "Retry" button next to the error
+  message that calls the same `loadData`.
+- TDD: test asserted a `Retry` button appears on failure and that clicking
+  it successfully refetches and clears the error — written first, confirmed
+  red (`Unable to find role="button" name /retry/i`), then implemented.
+- Did not touch `liveError` (the Strategies-tab live-API error) — that path
+  already has an obvious recovery route (change settings, click Generate
+  again) and was out of this item's literal scope ("full-page data-load
+  failure state").
+
+### B4 — Full suite verification
+- `npm run test` → **96 passed** (7 test files; started this workstream at
+  82 passed/5 files, +14 new tests across 3 new/expanded files).
+- `npx tsc --noEmit` → exit 0.
+- `npm run build` → succeeds (`dist/index.html` 8.22 kB, JS 181.30 kB /
+  gzip 57.07 kB — no meaningful bundle-size change from these additions).
+- No new dependencies added.
+- Nothing for a human to approve before merge on this workstream's side;
+  the CSP/preview verification called out in Workstream A's notes is the
+  only pending human action for the branch as a whole.

@@ -5,6 +5,7 @@ import {
   formatFallacyLabel,
   formatFallacyExplanation,
   orderPredictionSets,
+  getDataFreshness,
 } from './utils';
 import type { PredictionSet } from './types';
 
@@ -116,5 +117,48 @@ describe('orderPredictionSets', () => {
   it('returns empty array when all sets are malformed', () => {
     const bad = { ...validSet, powerball: 99 };
     expect(orderPredictionSets([bad])).toEqual([]);
+  });
+});
+
+// --- B2: getDataFreshness (injectable time) -------------------------------
+describe('getDataFreshness', () => {
+  it('is fresh when the latest date is within the threshold', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-06-25', now)).toBe('fresh'); // 9 days old
+  });
+
+  it('is fresh right at 34 days old', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-05-31', now)).toBe('fresh'); // 34 days old
+  });
+
+  it('is fresh at exactly 35 days old (boundary is > 35, not >=)', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-05-30', now)).toBe('fresh'); // exactly 35 days old
+  });
+
+  it('is stale once past the 35-day threshold', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-05-09', now)).toBe('stale'); // 56 days old
+  });
+
+  it('is stale at 36 days old', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-05-29', now)).toBe('stale'); // 36 days old
+  });
+
+  it('treats a future/clock-skewed date as fresh, not a crash', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('2026-08-01', now)).toBe('fresh');
+  });
+
+  it('treats an unparseable date as stale (surfaces the problem rather than hiding it)', () => {
+    const now = new Date('2026-07-04T00:00:00Z');
+    expect(getDataFreshness('not-a-date', now)).toBe('stale');
+  });
+
+  it('defaults `now` to the current time when omitted', () => {
+    const veryOld = '2000-01-01';
+    expect(getDataFreshness(veryOld)).toBe('stale');
   });
 });
