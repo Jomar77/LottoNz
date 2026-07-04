@@ -136,6 +136,14 @@ describe('data-window date picker', () => {
   });
 });
 
+describe('data freshness note (B2 wiring)', () => {
+  it('shows the latest draw date next to the historical-draws count', async () => {
+    render(<App />);
+    await screen.findByText('Latest Result');
+    expect(screen.getByText(new RegExp(`Data updated: ${DRAWS[0].date}`, 'i'))).toBeInTheDocument();
+  });
+});
+
 describe('stale-results indicator', () => {
   it('appears when request settings change after generating, and clears on regenerate', async () => {
     await renderOnStrategiesTab();

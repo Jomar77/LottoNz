@@ -6,6 +6,7 @@ import { findHistoricalMatch, generateNumbers } from './utils';
 import type { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionStrategy, EngineType } from './types';
 import { CookieBanner } from './components/CookieBanner';
 import { PrivacyModal } from './components/PrivacyModal';
+import { DataFreshnessNote } from './components/DataFreshnessNote';
 
 const ITEM_H = 48;
 const VISIBLE = 5;
@@ -591,6 +592,7 @@ function App() {
                   </div>
                 </div>
                 <p className="text-white/40 text-xs mt-4">Based on {data.length} historical draws</p>
+                <DataFreshnessNote latestDate={latestResult.date} />
               </div>
             )}
 
