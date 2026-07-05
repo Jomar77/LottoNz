@@ -15,7 +15,7 @@ from src.core.predictions_schema import validate_predictions_document
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_PATH = REPO_ROOT / "research" / "tests" / "fixtures" / "predictions.sample.json"
-FRONTEND_FIXTURE_PATH = REPO_ROOT / "frontend" / "public" / "predictions.sample.json"
+FRONTEND_FIXTURE_PATH = REPO_ROOT / "Frontend" / "public" / "predictions.sample.json"
 
 STRATEGIES = [
     "burst_volatility",

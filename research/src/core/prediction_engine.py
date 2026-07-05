@@ -25,8 +25,8 @@ from scipy import stats
 # ---------------------------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[2]
-DATA_PATH = REPO_ROOT / "frontend" / "public" / "results.json"
-OUTPUT_PATH = REPO_ROOT / "frontend" / "public" / "predictions.json"
+DATA_PATH = REPO_ROOT / "Frontend" / "public" / "results.json"
+OUTPUT_PATH = REPO_ROOT / "Frontend" / "public" / "predictions.json"
 
 MAIN_MIN, MAIN_MAX = 1, 40
 POWERBALL_MIN, POWERBALL_MAX = 1, 10

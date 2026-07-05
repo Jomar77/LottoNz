@@ -51,7 +51,7 @@ from scipy import stats
 # ---------------------------------------------------------------------------
 SCRIPT_DIR     = Path(__file__).resolve().parent
 REPO_ROOT      = SCRIPT_DIR.parents[2]
-DATA_PATH      = REPO_ROOT / "frontend" / "public" / "results.json"
+DATA_PATH      = REPO_ROOT / "Frontend" / "public" / "results.json"
 POWERBALL_EPOCH = date(2001, 2, 17)   # first NZ Powerball draw
 
 
