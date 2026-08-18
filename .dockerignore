@@ -1,0 +1,46 @@
+# Version control / editor / agent state
+.git
+.github
+.vscode
+.claude
+.worktrees
+.serena
+.playwright-mcp
+.pytest_cache
+.mcp.json
+
+# Secrets — never enter the build context
+.env
+.env.*
+!*.env.example
+**/.env
+**/.env.*
+!**/*.env.example
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+research/.venv
+**/.venv
+**/venv
+
+# Frontend (not needed to build/run the API image — only Frontend/public/results.json is copied)
+Frontend/node_modules
+Frontend/dist
+Frontend/src
+
+# Research: keep only what's copied explicitly (research/src) in the Dockerfile;
+# exclude everything else (raw scrape data, notebooks, tests, venv, task scheduler)
+research/tests
+research/data
+research/*.xml
+research/.vscode
+
+# Bulk / unrelated data
+data
+docs
+
+# Misc
+*.md
+!README.md
