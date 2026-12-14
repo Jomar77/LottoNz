@@ -1,8 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# LottoNz backend (api/). Was built by Railway's Railpack (see railpack.json);
-# this Dockerfile reproduces the same install + start behaviour so the image
-# is portable off-Railway (homelab / any Docker host).
+# LottoNz backend (api/), run on the homelab behind a Cloudflare Tunnel.
 
 # ---- Stage 1: install Python dependencies --------------------------------
 FROM python:3.14-slim AS deps
@@ -51,7 +49,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD ["python", "-c", "import os,sys,urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT','8080') + '/health', timeout=2).read(); sys.exit(0)"]
 
-# ${PORT:-8080} lets the same image run unmodified on Railway (which injects
-# PORT) and on a homelab compose stack (which relies on the 8080 default that
-# cloudflared's ingress config points at: http://lottonz-api:8080).
+# Defaults to port 8080, which cloudflared's ingress points at
+# (http://lottonz-api:8080); set PORT to override.
 CMD ["sh", "-c", "python -m uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --proxy-headers --forwarded-allow-ips=*"]

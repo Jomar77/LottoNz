@@ -11,6 +11,7 @@ from api.__version__ import __version__
 from api.config import CORS_ORIGINS
 from api.deps import get_data
 from api.limiter import limiter
+from api.services.freshness import data_freshness
 from api import warm_cache
 from api.routers import ask, strategies, strategies_weighted, weighted
 
@@ -96,6 +97,10 @@ app.include_router(ask.router)
 
 @app.get("/health", tags=["system"], summary="Health check")
 def health() -> dict:
-    """Returns `ok` and the number of historical draws currently loaded in memory."""
-    df, _ = get_data()
-    return {"status": "ok", "version": __version__, "draws_loaded": len(df)}
+    """Returns `ok`, the number of draws loaded, and how old the newest draw is.
+
+    `stale` turns true once the newest draw is more than 4 days old. The status
+    stays 200 so container health checks don't restart the API over old data.
+    """
+    df, draws = get_data()
+    return {"status": "ok", "version": __version__, "draws_loaded": len(df), **data_freshness(draws)}

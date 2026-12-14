@@ -480,7 +480,7 @@ Decisions locked in:
   - Acceptance: `npm run test && npx tsc --noEmit && npm run build` all green; no dead imports/unused
     exports; local-generation functions still present and covered by tests.
 
-- [ ] **S6 — Silent fallback to local generation on API failure, with an "offline mode" indicator**
+- [ ] **S6 — Silent fallback to local generation on API failure, with an "offline mode" indicator** — tracked in #62
   - Tests first (`Frontend/src/dataService.test.ts` or a component test): a failed/non-ok live fetch on
     either tab results in `generateNumbers`/`generateWithStrategies` being called instead, producing a
     valid ticket, with an "offline mode" flag set (surfaced in the UI as a small indicator, not a
@@ -492,7 +492,7 @@ Decisions locked in:
   - Acceptance: manually verified by stopping the API server and confirming both tabs still return
     numbers, with the offline indicator visible; `npm run test` green.
 
-- [ ] **S7 — End-to-end verification**
+- [ ] **S7 — End-to-end verification** — tracked in #63 (Playwright smoke test)
   - Verify (no new unit test — integration/manual per CLAUDE.md UI-change rule): run API + frontend dev
     servers; exercise both tabs including a 2-of-5 strategy subset selection with live-updating count
     copy; stop the API and confirm both tabs silently fall back to local generation with the offline
@@ -501,7 +501,7 @@ Decisions locked in:
 
 ### Follow-up (out of scope for S1-S7, found during architecture review)
 
-- [ ] **H4 — Rate limiting is missing entirely on `/predict/strategies/weighted`**
+- [x] **H4 — Rate limiting is missing entirely on `/predict/strategies/weighted`** — done via M1 (`@limiter.limit("30/minute")` in `api/routers/strategies_weighted.py`)
   - Found while reviewing S1/S2: `api/routers/strategies.py` has a `@limiter.limit(...)` decorator (per
     H2); `api/routers/strategies_weighted.py` does not. H2 was checked off as covering "prediction
     endpoints" but this endpoint is currently unprotected.
@@ -669,7 +669,7 @@ Decisions locked in:
 
 ### Explicitly deferred (tracked, not blocking this merge)
 
-- [ ] **S6 — offline-mode fallback** and **[ ] S7 — end-to-end manual verification** (above) remain
+- S6 (#62) and S7 (#63) — offline-mode fallback and end-to-end verification (above) remained
   unchecked on the feat branch. Decision: merge without them — they're a resilience/UX enhancement for
   API downtime, not a correctness blocker for the wiring itself. Do them as follow-up commits directly
   on `main` once merged.
