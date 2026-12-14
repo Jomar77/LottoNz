@@ -6,4 +6,4 @@ pandas>=2.1.0
 numpy>=1.26.0
 scipy>=1.11.0
 openai>=1.40.0
-cachetools>=5.3.0
+cachetools>=8.0.5
