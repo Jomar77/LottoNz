@@ -11,12 +11,14 @@ from api.__version__ import __version__
 from api.config import CORS_ORIGINS
 from api.deps import get_data
 from api.limiter import limiter
-from api.routers import strategies, strategies_weighted, weighted
+from api import warm_cache
+from api.routers import ask, strategies, strategies_weighted, weighted
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     get_data()  # warm cache at startup
+    warm_cache.start()  # refill the /ask answer cache after each data refresh
     yield
 
 
@@ -33,6 +35,7 @@ Generate NZ Lotto number sets using two distinct engines.
 | `GET /predict/weighted` | Frequency-weighted tickets with lean / spread / consecutive constraints |
 | `GET /predict/strategies` | Five algorithm-distinct strategy sets, optionally filtered by date window (constraints advisory only) |
 | `GET /predict/strategies/weighted` | Same five strategy sets, with lean / spread / consecutive constraints enforced via minimal-swap repair |
+| `GET /ask` | Ask a question about past draws; answered by a local model that looks numbers up with tools (off unless `ASK_ENABLED=true`) |
 | `GET /health` | Sanity check — confirms data is loaded |
 
 ## Interactive docs
@@ -43,6 +46,10 @@ _TAGS: list[dict] = [
     {
         "name": "predict",
         "description": "Number generation endpoints.",
+    },
+    {
+        "name": "ask",
+        "description": "Questions about past draws, answered from the data by a local model.",
     },
     {
         "name": "system",
@@ -84,6 +91,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(weighted.router)
 app.include_router(strategies.router)
 app.include_router(strategies_weighted.router)
+app.include_router(ask.router)
 
 
 @app.get("/health", tags=["system"], summary="Health check")
