@@ -8,7 +8,7 @@ REPO_ROOT = API_DIR.parent
 RESEARCH_DIR = REPO_ROOT / "research"
 
 # `or` (not a .get default) so an empty RESULTS_JSON_PATH — e.g. a blank
-# Railway variable field — falls back instead of resolving Path("") to ".".
+# compose variable — falls back instead of resolving Path("") to ".".
 RESULTS_JSON = Path(
     os.environ.get("RESULTS_JSON_PATH") or str(REPO_ROOT / "Frontend" / "public" / "results.json")
 )

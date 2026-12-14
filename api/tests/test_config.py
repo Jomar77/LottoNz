@@ -18,8 +18,7 @@ def test_results_json_default_resolves_to_real_file():
 
 
 def test_results_json_empty_env_var_falls_back_to_default(monkeypatch):
-    # Railway sets RESULTS_JSON_PATH="" when the field is created but left
-    # blank; Path("") is "." and the app crashes with IsADirectoryError.
+    # A blank RESULTS_JSON_PATH= in a compose or .env file sets it to ""; Path("") is "." and the app crashes with IsADirectoryError.
     monkeypatch.setenv("RESULTS_JSON_PATH", "")
     reloaded = importlib.reload(api.config)
     try:
