@@ -186,3 +186,24 @@ describe('stale-results indicator', () => {
     expect(screen.getByText(/settings changed/i)).toBeInTheDocument();
   });
 });
+
+describe('offline fallback (S6)', () => {
+  it('shows local tickets and an offline note when the live API is unreachable', async () => {
+    vi.mocked(fetchStrategiesWeighted).mockResolvedValue(null);
+    await renderOnStrategiesTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+
+    expect(await screen.findByText(/offline mode: showing locally generated numbers/i)).toBeInTheDocument();
+    expect(screen.getByText('Your Lucky Numbers')).toBeInTheDocument();
+    expect(screen.queryByText(/could not reach/i)).not.toBeInTheDocument();
+  });
+
+  it('still shows a validation error from the API instead of falling back', async () => {
+    vi.mocked(fetchStrategiesWeighted).mockRejectedValue(new Error('date_from leaves fewer than 100 draws'));
+    await renderOnStrategiesTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+
+    expect(await screen.findByText(/fewer than 100 draws/)).toBeInTheDocument();
+    expect(screen.queryByText(/offline mode/i)).not.toBeInTheDocument();
+  });
+});

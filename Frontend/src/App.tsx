@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, ChangeEvent } from 'react';
 import { Search, Sparkles, TrendingUp, Settings, Pencil, Flame, Zap, RotateCcw, Atom, Shuffle, MoveHorizontal, Loader2, AlertTriangle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { fetchLotteryData, fetchStrategiesWeighted } from './dataService';
-import { findHistoricalMatch, generateNumbers } from './utils';
+import { findHistoricalMatch, generateNumbers, generateWithStrategies } from './utils';
 import type { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionStrategy, EngineType } from './types';
 import { CookieBanner } from './components/CookieBanner';
 import { PrivacyModal } from './components/PrivacyModal';
@@ -127,6 +127,7 @@ function App() {
   const [selectedStrategies, setSelectedStrategies] = useState<PredictionStrategy[]>(['burst_volatility']);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
   const [liveMeta, setLiveMeta] = useState<Array<{ strategy: string; constraintSatisfied: boolean } | null>>([]);
   const [dateFrom, setDateFrom] = useState<string>('');
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
@@ -234,6 +235,7 @@ function App() {
     if (engine === 'strategy') {
       setLiveLoading(true);
       setLiveError(null);
+      setOffline(false);
       let doc;
       try {
         doc = await fetchStrategiesWeighted({
@@ -250,10 +252,13 @@ function App() {
       }
       setLiveLoading(false);
       if (!doc) {
-        setLiveError(
-          'Could not reach the live prediction API. Is it running? Start it with: ' +
-          'python -m uvicorn api.main:app --reload'
-        );
+        // Offline fallback (dataService already logged why): one local ticket
+        // per strategy, over the same date window.
+        const history = dateFrom ? data.filter(d => d.date >= dateFrom) : data;
+        setGeneratedList(selectedStrategies.map(s => generateWithStrategies(history, [s], preferences)));
+        setLiveMeta([]);
+        setOffline(true);
+        setGeneratedKey(requestKey);
         return;
       }
       setGeneratedList(doc.sets.map(s => ({ numbers: s.main_numbers, powerball: s.powerball })));
@@ -263,6 +268,7 @@ function App() {
     }
 
     setLiveError(null);
+    setOffline(false);
     const tickets: GeneratedNumbers[] = [];
     for (let i = 0; i < bulkCount; i++) {
       tickets.push(generateNumbers(data, preferences));
@@ -457,6 +463,11 @@ function App() {
                     <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                     <span>{liveError}</span>
                   </div>
+                )}
+                {offline && engine === 'strategy' && (
+                  <p className="mt-3 text-xs text-gray-500">
+                    Offline mode: showing locally generated numbers.
+                  </p>
                 )}
                 {generatedList.length > 0 && generatedKey !== null && generatedKey !== requestKey && !liveLoading && (
                   <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-amber-600">
