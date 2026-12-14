@@ -1,0 +1,38 @@
+# Merge into the lottonz stack's docker-compose.yml on the server.
+# The model container has no internet route and is reachable only from lottonz-api.
+
+services:
+  lottonz-api:
+    # existing service: add the network and env, keep everything else
+    networks: [edge, data-lottonz]
+    environment:
+      LLM_URL: http://lottonz-llm:8081/v1
+      LLM_MODEL: lottonz
+      LLM_MODEL_VERSION: qwen3-1.7b-v1   # bump on every new GGUF: retires cached answers
+      ASK_ENABLED: "false"               # switch to "true" once the checks in README.md pass
+      ASK_PER_IP_DAILY: "20"
+      ASK_GLOBAL_DAILY: "1500"
+      ASK_WARM_HOURS: "1-6"              # container local time; set TZ if it isn't NZ
+
+  lottonz-llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-bXXXX   # pin a build tag; never :latest on an unattended box
+    command: >
+      -m /models/lottonz-q4_k_m.gguf --alias lottonz
+      --host 0.0.0.0 --port 8081
+      -c 4096 -np 1 -t 3 --jinja --no-webui --cache-reuse 256
+    volumes: ["./models:/models:ro"]
+    networks: [data-lottonz]
+    mem_limit: 3g
+    cpus: 3
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  edge:
+    external: true
+  data-lottonz:
+    internal: true
+    # pick a free private subnet that your firewall rules cover, e.g.
+    # ipam: { config: [{ subnet: 172.31.X.0/24 }] }
