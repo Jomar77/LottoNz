@@ -147,3 +147,7 @@ SESSION_NOTES.md
 # Those are shared project config and SHOULD be committed.
 eval/
 eval_failures.jsonl
+
+# Playwright
+Frontend/test-results/
+Frontend/playwright-report/

@@ -1,0 +1,65 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// The live strategy API, mocked at the network layer.
+const API = '**/predict/strategies/weighted**';
+
+function weightedDoc(strategies: string[]) {
+  return {
+    draw_reference: 1,
+    generated_at: '2026-12-14T00:00:00Z',
+    sets: strategies.map((strategy, i) => ({
+      id: i + 1,
+      strategy,
+      main_numbers: [2, 5, 7, 11, 28, 35],
+      powerball: 3,
+      rationale: 'Mocked.',
+      constraint_satisfied: true,
+    })),
+    metadata: {
+      total_draws_analyzed: 100,
+      date_range: 'mocked',
+      uniformity_confirmed: true,
+      chi_square_p_main: 0.5,
+      chi_square_p_powerball: 0.5,
+      applied_filters: { date_from: null, lean: 'middle', spread: 'wide', consecutive: true, enforcement: 'active' },
+    },
+  };
+}
+
+async function open(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('lotto_gdpr_dismissed', 'true'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Latest Result' })).toBeVisible();
+}
+
+test('Bell Curve generates a ticket without the API', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+});
+
+test('Strategies sends a 2-of-5 subset to a healthy API', async ({ page }) => {
+  let sent: string | null = null;
+  await page.route(API, route => {
+    sent = new URL(route.request().url()).searchParams.get('strategies');
+    return route.fulfill({ json: weightedDoc(sent!.split(',')) });
+  });
+  await open(page);
+  await page.getByRole('button', { name: 'Strategies', exact: true }).click();
+  await page.getByRole('button', { name: /Sleeping Giants/ }).click();
+  await expect(page.getByText('2 strategies selected')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Generate 2 Tickets' }).click();
+  await expect(page.getByText('2 Tickets', { exact: true })).toBeVisible();
+  expect(sent).toBe('burst_volatility,mean_reversion');
+  await expect(page.getByText(/offline mode/i)).toHaveCount(0);
+});
+
+test('Strategies falls back to local tickets when the API returns 500', async ({ page }) => {
+  await page.route(API, route => route.fulfill({ status: 500, json: { error: 'boom' } }));
+  await open(page);
+  await page.getByRole('button', { name: 'Strategies', exact: true }).click();
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.getByText('Offline mode: showing locally generated numbers.')).toBeVisible();
+  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+});
