@@ -47,7 +47,7 @@ export function CookieBanner({ onPrivacyClick, onDismiss }: CookieBannerProps) {
           <button
             onClick={dismiss}
             aria-label="Close"
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-600 hover:bg-gray-100 transition-all"
           >
             <X className="w-4 h-4" />
           </button>

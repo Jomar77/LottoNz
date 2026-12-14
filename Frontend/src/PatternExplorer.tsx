@@ -64,9 +64,9 @@ function StrategyCard({ set }: { set: PredictionSet }) {
     <div className="bg-white rounded-2xl shadow-md p-5">
       {/* Header */}
       <div className="flex items-center gap-2 mb-1">
-        <span className="text-gray-400">{icon}</span>
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">{strategyLabel}</span>
-        <span className="ml-auto text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+        <span className="text-gray-500">{icon}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">{strategyLabel}</span>
+        <span className="ml-auto text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
           {fallacyLabel}
         </span>
       </div>
@@ -90,7 +90,7 @@ function StrategyCard({ set }: { set: PredictionSet }) {
       </div>
 
       {/* Rationale (from engine — additional context) */}
-      <p className="text-xs text-gray-400 italic">{set.rationale}</p>
+      <p className="text-xs text-gray-500 italic">{set.rationale}</p>
     </div>
   );
 }
@@ -138,9 +138,9 @@ export function PatternExplorer({ doc }: PatternExplorerProps) {
       </div>
 
       {/* Footer */}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-xs text-white/50 space-y-1">
+      <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-xs text-white/70 space-y-1">
         <div className="flex items-start gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-white/40" />
+          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-white/70" />
           <p>
             <strong className="text-white/70">These are not predictions.</strong> Lottery draws are independent, uniform-random events — no method, algorithm, or historical pattern can improve your odds. The numbers above are themed alternatives to a random quick-pick, provided for entertainment and educational purposes only.
           </p>
@@ -151,7 +151,7 @@ export function PatternExplorer({ doc }: PatternExplorerProps) {
           or call{' '}
           <a href="tel:0800654655" className="text-white/70 underline">0800 654 655</a>. You must be 18+ to play NZ Lotto.
         </p>
-        <p className="text-white/30">
+        <p className="text-white/70">
           Generated {generatedDate} from {total_draws_analyzed.toLocaleString()} draws.
         </p>
       </div>

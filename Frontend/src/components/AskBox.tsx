@@ -78,7 +78,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
       )}
       {answer && <p className="mt-3 text-sm">{answer}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-amber-300">{error}</p>}
-      <p className="mt-2 text-xs text-white/50">
+      <p className="mt-2 text-xs text-white/70">
         Answers come from past draws only. Every draw is random, so nothing here predicts the next one.
       </p>
     </section>

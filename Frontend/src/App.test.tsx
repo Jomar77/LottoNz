@@ -225,3 +225,26 @@ describe('safer-play footer', () => {
     );
   });
 });
+
+describe('accessible toggles', () => {
+  it('exposes the engine and preference toggles as pressed buttons in labelled groups', async () => {
+    render(<App />);
+    await screen.findByText('Latest Result');
+    expect(screen.getByRole('button', { name: 'Bell Curve' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Strategies' })).toHaveAttribute('aria-pressed', 'false');
+
+    const spread = screen.getByRole('group', { name: 'Spread' });
+    const wide = spread.querySelector('button[aria-pressed="true"]');
+    expect(wide).toHaveTextContent('Wide');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tight' })[0]);
+    expect(screen.getAllByRole('button', { name: 'Tight' })[0]).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('marks selected strategies as pressed', async () => {
+    await renderOnStrategiesTab();
+    const giants = screen.getByRole('button', { name: /Sleeping Giants/ });
+    expect(giants).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(giants);
+    expect(giants).toHaveAttribute('aria-pressed', 'true');
+  });
+});

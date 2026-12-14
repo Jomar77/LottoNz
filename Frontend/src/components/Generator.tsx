@@ -33,7 +33,7 @@ export function Generator({ gen, count, data, loading }: {
         {/* Mobile counter (Bell Curve only — Strategies tab count is driven by the checklist) */}
         {engine !== 'strategy' && (
           <div className="lg:hidden p-6 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider text-center mb-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider text-center mb-4">
               Number of Tickets
             </p>
             <div className="flex items-center justify-center gap-4">
@@ -45,6 +45,7 @@ export function Generator({ gen, count, data, loading }: {
               </span>
               <button
                 onClick={openPicker}
+                aria-label="Edit number of tickets"
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-highlight-blue/10 text-highlight-blue text-sm font-semibold hover:bg-highlight-blue/20 active:scale-95 transition-all"
               >
                 <Pencil className="w-3.5 h-3.5" />
@@ -57,7 +58,7 @@ export function Generator({ gen, count, data, loading }: {
         {/* Desktop counter (Bell Curve only — Strategies tab count is driven by the checklist) */}
         {engine !== 'strategy' && (
           <div className="hidden lg:block p-6 border-b border-gray-100 flex-shrink-0">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider text-center mb-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider text-center mb-4">
               Number of Tickets
             </p>
             <div
@@ -67,6 +68,7 @@ export function Generator({ gen, count, data, loading }: {
             >
               <button
                 onClick={() => adjustCount(-1)}
+                aria-label="Fewer tickets"
                 disabled={bulkCount <= 1}
                 className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 disabled:opacity-25 flex items-center justify-center transition-all text-gray-600 font-bold text-lg leading-none"
               >
@@ -76,6 +78,7 @@ export function Generator({ gen, count, data, loading }: {
                 <input
                   type="text"
                   inputMode="numeric"
+                  aria-label="Number of tickets"
                   value={bulkInputStr}
                   onChange={handleCountInput}
                   onBlur={handleCountBlur}
@@ -86,13 +89,14 @@ export function Generator({ gen, count, data, loading }: {
               </div>
               <button
                 onClick={() => adjustCount(1)}
+                aria-label="More tickets"
                 disabled={bulkCount >= 20}
                 className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-95 disabled:opacity-25 flex items-center justify-center transition-all text-gray-600 font-bold text-lg leading-none"
               >
                 +
               </button>
             </div>
-            <p className="text-xs text-gray-400 text-center mt-3">
+            <p className="text-xs text-gray-500 text-center mt-3">
               Scroll, click ±, or type · max 20
             </p>
           </div>
@@ -101,13 +105,13 @@ export function Generator({ gen, count, data, loading }: {
         {/* Strategies tab: ticket count is derived from the checklist selection */}
         {engine === 'strategy' && (
           <div className="p-6 border-b border-gray-100 flex-shrink-0 text-center">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
               Number of Tickets
             </p>
             <span className="text-6xl font-bold text-gray-800" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {selectedStrategies.length}
             </span>
-            <p className="text-xs text-gray-400 mt-3">
+            <p className="text-xs text-gray-500 mt-3">
               One ticket per selected strategy — check more below to generate more.
             </p>
           </div>
@@ -141,7 +145,7 @@ export function Generator({ gen, count, data, loading }: {
             </p>
           )}
           {generatedList.length > 0 && generatedKey !== null && generatedKey !== requestKey && !liveLoading && (
-            <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-amber-600">
+            <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-amber-700">
               <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
               Settings changed — regenerate to refresh these tickets.
             </p>
@@ -158,7 +162,7 @@ export function Generator({ gen, count, data, loading }: {
               ) : activeDef ? (
                 <activeDef.Icon size={16} color={activeDef.color} />
               ) : (
-                <Shuffle className="w-4 h-4 text-gray-400" />
+                <Shuffle className="w-4 h-4 text-gray-500" />
               )}
               <p className="text-xs font-semibold text-gray-500 text-center uppercase tracking-wider">
                 {generatedList.length > 1 ? `${generatedList.length} Tickets` : 'Your Lucky Numbers'}
@@ -170,7 +174,7 @@ export function Generator({ gen, count, data, loading }: {
               {generatedList.map((ticket, ticketIdx) => (
                 <div key={ticketIdx} className="rounded-xl bg-gray-50 px-3 py-2.5">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-sm font-semibold text-gray-400 w-5 flex-shrink-0 tabular-nums text-right">
+                    <span className="text-sm font-semibold text-gray-500 w-5 flex-shrink-0 tabular-nums text-right">
                       {ticketIdx + 1}
                     </span>
                     <div className="flex items-center gap-2 flex-1">
@@ -182,18 +186,18 @@ export function Generator({ gen, count, data, loading }: {
                           {num}
                         </span>
                       ))}
-                      <span className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-white text-base font-bold shadow-md border-2 border-white tabular-nums">
+                      <span className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-base font-bold shadow-md border-2 border-white tabular-nums">
                         {ticket.powerball}
                       </span>
                     </div>
                   </div>
                   {liveMeta[ticketIdx] && (
                     <div className="flex items-center gap-1.5 mt-1.5 pl-7.5 ml-5">
-                      <span className="text-[11px] font-medium text-gray-400 uppercase tracking-wide">
+                      <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
                         {liveMeta[ticketIdx]!.strategy.replace(/_/g, ' ')}
                       </span>
                       {!liveMeta[ticketIdx]!.constraintSatisfied && (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-600">
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700">
                           <AlertTriangle className="w-3 h-3" /> constraints not fully met
                         </span>
                       )}
@@ -213,10 +217,10 @@ export function Generator({ gen, count, data, loading }: {
                   <p className="text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wider">
                     Ticket {ticketIdx + 1}
                     {liveMeta[ticketIdx] && (
-                      <span className="ml-2 normal-case text-gray-400 font-medium">
+                      <span className="ml-2 normal-case text-gray-500 font-medium">
                         — {liveMeta[ticketIdx]!.strategy.replace(/_/g, ' ')}
                         {!liveMeta[ticketIdx]!.constraintSatisfied && (
-                          <span className="ml-1 text-amber-600">⚠ unmet constraints</span>
+                          <span className="ml-1 text-amber-700">⚠ unmet constraints</span>
                         )}
                       </span>
                     )}
@@ -236,7 +240,7 @@ export function Generator({ gen, count, data, loading }: {
                       </div>
                     ))}
                     <div
-                      className="w-14 h-14 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-white text-xl font-bold shadow-lg border-4 border-white animate-bounce"
+                      className="w-14 h-14 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-4 border-white animate-bounce"
                       style={{
                         animationDelay: `${(ticketIdx * 7 + 6) * 60}ms`,
                         animationDuration: '1s',
