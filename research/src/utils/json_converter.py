@@ -1,5 +1,6 @@
 import pandas as pd
 import json
+import os
 from pathlib import Path
 
 
@@ -38,6 +39,24 @@ def _resolve_results_output() -> Path:
     if primary.parent.exists() or not fallback.parent.exists():
         return primary
     return fallback
+
+
+def write_json_atomic(path: Path, data) -> None:
+    """Write JSON to a temp file beside `path`, then rename it into place.
+
+    The API reloads results.json whenever its mtime changes, so a plain
+    write could be read half-finished. os.replace is atomic on one filesystem.
+    """
+    tmp = path.with_name(f".{path.name}.tmp")
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def excel_to_json():
@@ -86,8 +105,7 @@ def excel_to_json():
     output_path = _resolve_results_output()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
-    with open(output_path, 'w', encoding='utf-8') as f:
-        json.dump(results, f, indent=2, ensure_ascii=False)
+    write_json_atomic(output_path, results)
     
     print(f"Successfully converted {len(results)} lottery results to {output_path}")
     if results:
