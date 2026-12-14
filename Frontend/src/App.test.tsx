@@ -186,3 +186,21 @@ describe('stale-results indicator', () => {
     expect(screen.getByText(/settings changed/i)).toBeInTheDocument();
   });
 });
+
+describe('safer-play footer', () => {
+  beforeEach(() => {
+    vi.mocked(fetchLotteryData).mockResolvedValue(DRAWS);
+  });
+  afterEach(() => cleanup());
+
+  it('shows the Gambling Helpline number and link', async () => {
+    render(<App />);
+    await screen.findByText('Latest Result');
+    expect(screen.getByText(/0800 654 655/)).toBeInTheDocument();
+    expect(screen.getByText(/text 8006/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /gambling helpline/i })).toHaveAttribute(
+      'href',
+      'https://gamblinghelpline.co.nz/',
+    );
+  });
+});
