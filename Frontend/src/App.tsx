@@ -7,6 +7,10 @@ import type { LotteryResult, GenerationPreferences, GeneratedNumbers, Prediction
 import { CookieBanner } from './components/CookieBanner';
 import { PrivacyModal } from './components/PrivacyModal';
 import { DataFreshnessNote } from './components/DataFreshnessNote';
+import { AskBox } from './components/AskBox';
+
+// The ask box ships hidden; set VITE_ASK_ENABLED=true in Vercel once /ask is live.
+const ASK_ENABLED = import.meta.env.VITE_ASK_ENABLED === 'true';
 
 const ITEM_H = 48;
 const VISIBLE = 5;
@@ -814,6 +818,8 @@ function App() {
             </div>
           </div>
         </div>
+
+        {ASK_ENABLED && <AskBox />}
 
         <footer className="mt-10 mb-2 max-w-3xl mx-auto text-center text-xs text-white/60 leading-relaxed">
           LottoNz Smart Picker is an independent statistics tool and is not affiliated with Lotto NZ or mylotto.co.nz.

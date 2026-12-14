@@ -85,3 +85,32 @@ export async function fetchStrategiesWeighted(
     return null;
   }
 }
+
+export type AskResult =
+  | { ok: true; answer: string; cached: boolean }
+  | { ok: false; kind: 'busy' | 'limit' | 'unavailable' | 'network'; message: string };
+
+const ASK_FALLBACK_MESSAGES: Record<'busy' | 'limit' | 'unavailable' | 'network', string> = {
+  busy: 'Busy right now. Try again in a minute.',
+  limit: "You've reached today's question limit. Cached questions still work.",
+  unavailable: 'The assistant is unavailable right now.',
+  network: "Couldn't reach the assistant. Check your connection and try again.",
+};
+
+/** Ask the /ask endpoint a question about past draws. Never throws. */
+export async function askQuestion(question: string, signal?: AbortSignal): Promise<AskResult> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/ask?${new URLSearchParams({ q: question })}`, { signal });
+    const body = await response.json().catch(() => undefined);
+    if (response.ok && typeof body?.answer === 'string') {
+      return { ok: true, answer: body.answer, cached: Boolean(body.cached) };
+    }
+    const kind = response.status === 429 ? 'limit' : response.status === 503 ? 'busy' : 'unavailable';
+    const detail = typeof body?.detail === 'string' ? body.detail : ASK_FALLBACK_MESSAGES[kind];
+    // A 503 that isn't "busy" means switched off or the model is down.
+    const resolved = kind === 'busy' && !/busy/i.test(detail) ? 'unavailable' : kind;
+    return { ok: false, kind: resolved, message: detail };
+  } catch {
+    return { ok: false, kind: 'network', message: ASK_FALLBACK_MESSAGES.network };
+  }
+}
