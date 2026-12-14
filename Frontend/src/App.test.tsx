@@ -205,6 +205,8 @@ describe('offline fallback (S6)', () => {
 
     expect(await screen.findByText(/fewer than 100 draws/)).toBeInTheDocument();
     expect(screen.queryByText(/offline mode/i)).not.toBeInTheDocument();
+  });
+});
 
 describe('safer-play footer', () => {
   beforeEach(() => {
