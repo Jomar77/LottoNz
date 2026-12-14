@@ -74,7 +74,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-semibold text-gray-800">{name}</span>
-              <span className="block text-xs text-gray-500 mt-0.5 leading-snug">{desc}</span>
+              <span className="block text-xs text-gray-600 mt-0.5 leading-snug">{desc}</span>
             </span>
             <span
               aria-hidden="true"
