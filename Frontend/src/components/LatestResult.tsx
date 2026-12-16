@@ -19,7 +19,7 @@ export function LatestResult({ latestResult, data }: { latestResult: LotteryResu
             {num}
           </div>
         ))}
-        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-white text-xl font-bold shadow-lg border-2 border-white">
+        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-2 border-white">
           {latestResult.powerball}
         </div>
       </div>

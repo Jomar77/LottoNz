@@ -17,7 +17,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
       </p>
       {/* Data window */}
       <div className="pb-3 border-b border-gray-200 flex flex-col gap-2">
-        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Data Window</span>
+        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Data Window</span>
         <div className="flex items-center gap-3.5">
           <label
             htmlFor="date-from"
@@ -59,6 +59,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
           <button
             key={id}
             onClick={() => toggleStrategy(id)}
+            aria-pressed={selected}
             className="flex items-center gap-3.5 w-full text-left px-3.5 py-3 rounded-xl cursor-pointer transition-all"
             style={{
               background: selected ? `${color}14` : '#fff',
@@ -73,9 +74,10 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-semibold text-gray-800">{name}</span>
-              <span className="block text-xs text-gray-500 mt-0.5 leading-snug">{desc}</span>
+              <span className="block text-xs text-gray-600 mt-0.5 leading-snug">{desc}</span>
             </span>
             <span
+              aria-hidden="true"
               className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0 transition-all"
               style={{
                 background: selected ? color : '#fff',
@@ -91,7 +93,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
 
       {/* Refine Weighting */}
       <div className="mt-1.5 pt-3.5 border-t border-gray-200 flex flex-col gap-2.5">
-        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Refine Weighting</span>
+        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Refine Weighting</span>
         <PrefRow
           label="Leaning"
           options={['left', 'middle', 'right'] as const}

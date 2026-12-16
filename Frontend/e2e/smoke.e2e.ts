@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 // The live strategy API, mocked at the network layer.
 const API = '**/predict/strategies/weighted**';
@@ -62,4 +63,27 @@ test('Strategies falls back to local tickets when the API returns 500', async ({
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.getByText('Offline mode: showing locally generated numbers.')).toBeVisible();
   await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+});
+
+// WCAG 2.1 AA, failing only on serious or critical issues (issue #65).
+async function expectNoSeriousA11yIssues(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const serious = violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
+  const summary = serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`);
+  expect(summary).toEqual([]);
+}
+
+test('both tabs have no serious accessibility issues', async ({ page }) => {
+  await page.route(API, route => route.fulfill({ json: weightedDoc(['burst_volatility']) }));
+  await open(page);
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+
+  await page.getByRole('button', { name: 'Strategies', exact: true }).click();
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
 });

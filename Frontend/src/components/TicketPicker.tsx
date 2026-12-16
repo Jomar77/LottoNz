@@ -10,7 +10,7 @@ export function TicketPicker({ count }: { count: TicketCount }) {
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={() => setShowPickerModal(false)}
       />
-      <div className="relative w-full bg-white rounded-t-3xl shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="ticket-picker-title" className="relative w-full bg-white rounded-t-3xl shadow-2xl">
         <div className="flex justify-center pt-3 pb-1">
           <div className="w-10 h-1 rounded-full bg-gray-300" />
         </div>
@@ -21,7 +21,7 @@ export function TicketPicker({ count }: { count: TicketCount }) {
           >
             Cancel
           </button>
-          <h3 className="font-semibold text-gray-800 text-base">Number of Tickets</h3>
+          <h3 id="ticket-picker-title" className="font-semibold text-gray-800 text-base">Number of Tickets</h3>
           <button
             onClick={confirmPicker}
             className="text-highlight-blue font-semibold text-sm px-1 py-1"
@@ -52,7 +52,7 @@ export function TicketPicker({ count }: { count: TicketCount }) {
               <div
                 key={n}
                 className={`snap-center flex items-center justify-center font-semibold transition-all duration-100 select-none ${
-                  n === tempCount ? 'text-gray-900 text-3xl' : 'text-gray-400 text-xl'
+                  n === tempCount ? 'text-gray-900 text-3xl' : 'text-gray-500 text-xl'
                 }`}
                 style={{ height: ITEM_H }}
               >

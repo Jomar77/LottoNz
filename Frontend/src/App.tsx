@@ -29,7 +29,7 @@ function App() {
   const latestResult = data.length > 0 ? data[0] : null;
 
   const segBtn = (active: boolean, activeClass: string) =>
-    `px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${active ? activeClass : 'bg-transparent text-gray-500 hover:text-gray-700'}`;
+    `px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${active ? activeClass : 'bg-transparent text-gray-600 hover:text-gray-800'}`;
 
   return (
     <div className="min-h-screen py-8 px-4">
@@ -63,15 +63,17 @@ function App() {
                 <div className="px-6 py-4 border-b border-gray-200 flex items-center gap-3 flex-shrink-0">
                   <Settings className="w-5 h-5 text-highlight-blue" />
                   <span className="font-semibold text-gray-700">Generation Engine</span>
-                  <div className="ml-auto flex bg-gray-100 rounded-lg p-1 gap-1">
+                  <div role="group" aria-label="Generation engine" className="ml-auto flex bg-gray-100 rounded-lg p-1 gap-1">
                     <button
                       onClick={() => setEngine('gaussian')}
+                      aria-pressed={engine === 'gaussian'}
                       className={segBtn(engine === 'gaussian', 'bg-base text-white shadow-sm')}
                     >
                       Bell Curve
                     </button>
                     <button
                       onClick={() => setEngine('strategy')}
+                      aria-pressed={engine === 'strategy'}
                       className={segBtn(engine === 'strategy', 'bg-highlight-blue text-white shadow-sm')}
                     >
                       Strategies

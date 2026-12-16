@@ -56,8 +56,9 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
             type="text"
             value={manualNumbers}
             onChange={(e) => setManualNumbers(e.target.value)}
+            aria-label="Six numbers to check"
             placeholder="e.g. 3, 7, 12, 18, 24, 31"
-            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-800 placeholder:text-gray-400 focus:border-highlight-blue focus:outline-none focus:ring-2 focus:ring-highlight-blue/20 text-sm"
+            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-800 placeholder:text-gray-500 focus:border-highlight-blue focus:outline-none focus:ring-2 focus:ring-highlight-blue/20 text-sm"
           />
           <button
             onClick={handleManualCheck}
