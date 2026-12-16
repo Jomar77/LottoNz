@@ -61,3 +61,11 @@ jobs:
       - name: Build
         working-directory: Frontend
         run: npm run build
+
+      - name: Install Playwright Chromium
+        working-directory: Frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke test (Playwright)
+        working-directory: Frontend
+        run: npm run test:e2e
