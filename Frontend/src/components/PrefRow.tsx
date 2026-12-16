@@ -1,0 +1,39 @@
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const prefBtn = (active: boolean, color: 'base' | 'blue', small?: boolean) => {
+  const state = active
+    ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
+    : 'bg-white text-gray-700 border-gray-300';
+  return small
+    ? `flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all border ${state}`
+    : `flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all border ${state}`;
+};
+
+export function PrefRow<T extends string>({
+  label,
+  options,
+  value,
+  onSelect,
+  color,
+  small,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onSelect: (opt: T) => void;
+  color: 'base' | 'blue';
+  small?: boolean;
+}) {
+  return (
+    <div className={`flex items-center ${small ? 'gap-3.5' : 'gap-4'}`}>
+      <label className={`${small ? 'w-28' : 'w-36'} flex-shrink-0 text-sm font-medium text-gray-700`}>{label}</label>
+      <div className={`flex ${small ? 'gap-1.5' : 'gap-2'} flex-1`}>
+        {options.map(opt => (
+          <button key={opt} onClick={() => onSelect(opt)} className={prefBtn(value === opt, color, small)}>
+            {capitalize(opt)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
