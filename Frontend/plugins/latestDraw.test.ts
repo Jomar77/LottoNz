@@ -25,6 +25,9 @@ describe('latestDrawHtml', () => {
     expect(latestDrawHtml([])).toBe('');
     expect(latestDrawHtml([{ date: '<script>', numbers: [1], powerball: 2 }])).toBe('');
     expect(latestDrawHtml([{ date: '2026-06-27', numbers: ['<b>' as unknown as number], powerball: 2 }])).toBe('');
+    expect(latestDrawHtml([{ date: '2026-13-01', numbers: [1], powerball: 2 }])).toBe('');
+    expect(latestDrawHtml([null as unknown as { date: string; numbers: number[]; powerball: number }])).toBe('');
+    expect(latestDrawHtml({} as unknown as [])).toBe('');
   });
 });
 

@@ -20,11 +20,14 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 const isBall = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) < 100;
 
 function isDraw(d: Draw): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Array.isArray(d.numbers)
+  if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return false;
+  const month = Number(d.date.slice(5, 7));
+  return month >= 1 && month <= 12 && Array.isArray(d.numbers)
     && d.numbers.length > 0 && d.numbers.every(isBall) && isBall(d.powerball);
 }
 
 export function latestDrawHtml(draws: Draw[]): string {
+  if (!Array.isArray(draws)) return '';
   const latest = draws.filter(isDraw).sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!latest) return '';
   const [y, m, d] = latest.date.split('-').map(Number);
