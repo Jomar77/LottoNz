@@ -35,25 +35,28 @@
   textarea::placeholder {
     color: var(--color-gray-400);
   }
+
+  /* In the base layer so utilities (focus:outline-hidden on inputs) still
+     win, as they did in v3. Unlayered CSS beats every layer in v4. */
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: linear-gradient(135deg, #3c2d66 0%, #0190d6 100%);
+    min-height: 100vh;
+  }
+
+  /* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible). */
+  :focus-visible {
+    outline: 2px solid #0174ad;
+    outline-offset: 2px;
+  }
 }
 
 .picker-scroll::-webkit-scrollbar {
   display: none;
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #3c2d66 0%, #0190d6 100%);
-  min-height: 100vh;
-}
-
-/* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible). */
-:focus-visible {
-  outline: 2px solid #0174ad;
-  outline-offset: 2px;
-}

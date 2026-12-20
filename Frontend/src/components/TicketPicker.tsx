@@ -61,11 +61,11 @@ export function TicketPicker({ count }: { count: TicketCount }) {
             ))}
           </div>
           <div
-            className="absolute inset-x-0 top-0 pointer-events-none z-20 bg-linear-to-b from-white via-white/70 to-transparent"
+            className="absolute inset-x-0 top-0 pointer-events-none z-20 bg-linear-to-b/srgb from-white via-white/70 to-transparent"
             style={{ height: drumPadding }}
           />
           <div
-            className="absolute inset-x-0 bottom-0 pointer-events-none z-20 bg-linear-to-t from-white via-white/70 to-transparent"
+            className="absolute inset-x-0 bottom-0 pointer-events-none z-20 bg-linear-to-t/srgb from-white via-white/70 to-transparent"
             style={{ height: drumPadding }}
           />
         </div>

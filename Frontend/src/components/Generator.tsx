@@ -122,7 +122,7 @@ export function Generator({ gen, count, data, loading }: {
           <button
             onClick={handleGenerate}
             disabled={loading || liveLoading || data.length === 0 || (engine === 'strategy' && selectedStrategies.length === 0)}
-            className="w-full py-4 bg-linear-to-r from-base to-highlight-blue text-white text-lg font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
+            className="w-full py-4 bg-linear-to-r/srgb from-base to-highlight-blue text-white text-lg font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
           >
             {liveLoading && <Loader2 className="w-5 h-5 animate-spin" />}
             {(() => {
@@ -181,12 +181,12 @@ export function Generator({ gen, count, data, loading }: {
                       {ticket.numbers.map((num, idx) => (
                         <span
                           key={idx}
-                          className="w-10 h-10 rounded-full bg-linear-to-br from-base to-base flex items-center justify-center text-white text-[1rem]/6 font-bold shadow-xs tabular-nums"
+                          className="w-10 h-10 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-[1rem]/6 font-bold shadow-xs tabular-nums"
                         >
                           {num}
                         </span>
                       ))}
-                      <span className="w-10 h-10 rounded-full bg-linear-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-[1rem]/6 font-bold shadow-md border-2 border-white tabular-nums">
+                      <span className="w-10 h-10 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-[1rem]/6 font-bold shadow-md border-2 border-white tabular-nums">
                         {ticket.powerball}
                       </span>
                     </div>
@@ -212,7 +212,7 @@ export function Generator({ gen, count, data, loading }: {
               {generatedList.map((ticket, ticketIdx) => (
                 <div
                   key={ticketIdx}
-                  className="bg-linear-to-br from-base/10 to-highlight-blue/10 rounded-xl p-4 border-2 border-base/20"
+                  className="bg-linear-to-br/srgb from-base/10 to-highlight-blue/10 rounded-xl p-4 border-2 border-base/20"
                 >
                   <p className="text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wider">
                     Ticket {ticketIdx + 1}
@@ -229,7 +229,7 @@ export function Generator({ gen, count, data, loading }: {
                     {ticket.numbers.map((num, idx) => (
                       <div
                         key={idx}
-                        className="w-14 h-14 rounded-full bg-linear-to-br from-base to-base flex items-center justify-center text-white text-xl font-bold shadow-lg animate-bounce"
+                        className="w-14 h-14 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-xl font-bold shadow-lg animate-bounce"
                         style={{
                           animationDelay: `${(ticketIdx * 7 + idx) * 60}ms`,
                           animationDuration: '1s',
@@ -240,7 +240,7 @@ export function Generator({ gen, count, data, loading }: {
                       </div>
                     ))}
                     <div
-                      className="w-14 h-14 rounded-full bg-linear-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-4 border-white animate-bounce"
+                      className="w-14 h-14 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-4 border-white animate-bounce"
                       style={{
                         animationDelay: `${(ticketIdx * 7 + 6) * 60}ms`,
                         animationDuration: '1s',
