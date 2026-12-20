@@ -7,7 +7,7 @@ export function TicketPicker({ count }: { count: TicketCount }) {
   return (
     <div className="lg:hidden fixed inset-0 z-50 flex items-end">
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-xs"
         onClick={() => setShowPickerModal(false)}
       />
       <div role="dialog" aria-modal="true" aria-labelledby="ticket-picker-title" className="relative w-full bg-white rounded-t-3xl shadow-2xl">
@@ -21,7 +21,7 @@ export function TicketPicker({ count }: { count: TicketCount }) {
           >
             Cancel
           </button>
-          <h3 id="ticket-picker-title" className="font-semibold text-gray-800 text-base">Number of Tickets</h3>
+          <h3 id="ticket-picker-title" className="font-semibold text-gray-800 text-[1rem]/6">Number of Tickets</h3>
           <button
             onClick={confirmPicker}
             className="text-highlight-blue font-semibold text-sm px-1 py-1"
@@ -61,11 +61,11 @@ export function TicketPicker({ count }: { count: TicketCount }) {
             ))}
           </div>
           <div
-            className="absolute inset-x-0 top-0 pointer-events-none z-20 bg-gradient-to-b from-white via-white/70 to-transparent"
+            className="absolute inset-x-0 top-0 pointer-events-none z-20 bg-linear-to-b from-white via-white/70 to-transparent"
             style={{ height: drumPadding }}
           />
           <div
-            className="absolute inset-x-0 bottom-0 pointer-events-none z-20 bg-gradient-to-t from-white via-white/70 to-transparent"
+            className="absolute inset-x-0 bottom-0 pointer-events-none z-20 bg-linear-to-t from-white via-white/70 to-transparent"
             style={{ height: drumPadding }}
           />
         </div>

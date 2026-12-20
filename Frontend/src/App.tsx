@@ -60,21 +60,21 @@ function App() {
               <div className="bg-white rounded-2xl shadow-2xl overflow-y-auto lg:h-full flex flex-col">
 
                 {/* Engine header with segmented toggle */}
-                <div className="px-6 py-4 border-b border-gray-200 flex items-center gap-3 flex-shrink-0">
+                <div className="px-6 py-4 border-b border-gray-200 flex items-center gap-3 shrink-0">
                   <Settings className="w-5 h-5 text-highlight-blue" />
                   <span className="font-semibold text-gray-700">Generation Engine</span>
                   <div role="group" aria-label="Generation engine" className="ml-auto flex bg-gray-100 rounded-lg p-1 gap-1">
                     <button
                       onClick={() => setEngine('gaussian')}
                       aria-pressed={engine === 'gaussian'}
-                      className={segBtn(engine === 'gaussian', 'bg-base text-white shadow-sm')}
+                      className={segBtn(engine === 'gaussian', 'bg-base text-white shadow-xs')}
                     >
                       Bell Curve
                     </button>
                     <button
                       onClick={() => setEngine('strategy')}
                       aria-pressed={engine === 'strategy'}
-                      className={segBtn(engine === 'strategy', 'bg-highlight-blue text-white shadow-sm')}
+                      className={segBtn(engine === 'strategy', 'bg-highlight-blue text-white shadow-xs')}
                     >
                       Strategies
                     </button>
@@ -100,7 +100,7 @@ function App() {
                       <span>{error}</span>
                       <button
                         onClick={loadData}
-                        className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 active:scale-95 transition-all"
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 active:scale-95 transition-all"
                       >
                         Retry
                       </button>

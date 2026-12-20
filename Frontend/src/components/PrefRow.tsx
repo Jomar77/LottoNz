@@ -4,7 +4,7 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const prefBtn = (active: boolean, color: 'base' | 'blue', small?: boolean) => {
   const state = active
-    ? color === 'base' ? 'bg-base text-white border-base shadow-sm' : 'bg-highlight-blue text-white border-highlight-blue shadow-sm'
+    ? color === 'base' ? 'bg-base text-white border-base shadow-xs' : 'bg-highlight-blue text-white border-highlight-blue shadow-xs'
     : 'bg-white text-gray-700 border-gray-300';
   return small
     ? `flex-1 py-1.5 px-3 rounded-lg text-sm font-medium transition-all border ${state}`
@@ -29,7 +29,7 @@ export function PrefRow<T extends string>({
   const labelId = useId();
   return (
     <div className={`flex items-center ${small ? 'gap-3.5' : 'gap-4'}`}>
-      <span id={labelId} className={`${small ? 'w-28' : 'w-36'} flex-shrink-0 text-sm font-medium text-gray-700`}>{label}</span>
+      <span id={labelId} className={`${small ? 'w-28' : 'w-36'} shrink-0 text-sm font-medium text-gray-700`}>{label}</span>
       <div role="group" aria-labelledby={labelId} className={`flex ${small ? 'gap-1.5' : 'gap-2'} flex-1`}>
         {options.map(opt => (
           <button key={opt} onClick={() => onSelect(opt)} aria-pressed={value === opt} className={prefBtn(value === opt, color, small)}>

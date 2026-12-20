@@ -26,7 +26,7 @@ export function CookieBanner({ onPrivacyClick, onDismiss }: CookieBannerProps) {
       }`}
     >
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
-        <Lock className="w-4 h-4 text-base flex-shrink-0" />
+        <Lock className="w-4 h-4 text-base shrink-0" />
         <p className="flex-1 text-sm text-gray-600">
           We don't track you. This site uses localStorage only to remember this notice. See our{' '}
           <button
@@ -37,7 +37,7 @@ export function CookieBanner({ onPrivacyClick, onDismiss }: CookieBannerProps) {
           </button>
           .
         </p>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={dismiss}
             className="px-4 py-2 rounded-lg bg-base text-white text-sm font-semibold hover:bg-base/90 active:scale-95 transition-all"
