@@ -33,7 +33,7 @@ function UniformityHero({ doc }: { doc: PredictionsDocument }) {
   return (
     <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 border border-white/20 mb-6">
       <div className="flex items-start gap-3">
-        <FlaskConical className="w-5 h-5 text-white/70 flex-shrink-0 mt-0.5" />
+        <FlaskConical className="w-5 h-5 text-white/70 shrink-0 mt-0.5" />
         <div>
           <p className="text-white font-semibold text-sm mb-1">What the data actually shows</p>
           <p className="text-white/80 text-sm leading-relaxed">
@@ -79,12 +79,12 @@ function StrategyCard({ set }: { set: PredictionSet }) {
         {set.main_numbers.map((num) => (
           <div
             key={num}
-            className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 text-base font-bold"
+            className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 text-[1rem]/6 font-bold"
           >
             {num}
           </div>
         ))}
-        <div className="w-11 h-11 rounded-full bg-gray-300 border-2 border-white flex items-center justify-center text-gray-700 text-base font-bold ml-1">
+        <div className="w-11 h-11 rounded-full bg-gray-300 border-2 border-white flex items-center justify-center text-gray-700 text-[1rem]/6 font-bold ml-1">
           {set.powerball}
         </div>
       </div>
@@ -140,7 +140,7 @@ export function PatternExplorer({ doc }: PatternExplorerProps) {
       {/* Footer */}
       <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-xs text-white/70 space-y-1">
         <div className="flex items-start gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-white/70" />
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-white/70" />
           <p>
             <strong className="text-white/70">These are not predictions.</strong> Lottery draws are independent, uniform-random events — no method, algorithm, or historical pattern can improve your odds. The numbers above are themed alternatives to a random quick-pick, provided for entertainment and educational purposes only.
           </p>

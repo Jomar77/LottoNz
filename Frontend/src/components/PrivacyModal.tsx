@@ -7,7 +7,7 @@ interface PrivacyModalProps {
 export function PrivacyModal({ onClose }: PrivacyModalProps) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="bg-white rounded-2xl p-8 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
@@ -16,7 +16,7 @@ export function PrivacyModal({ onClose }: PrivacyModalProps) {
           <button
             onClick={onClose}
             aria-label="Close privacy policy"
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-600 hover:bg-gray-100 transition-all flex-shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-600 hover:bg-gray-100 transition-all shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -33,7 +33,7 @@ export function PrivacyModal({ onClose }: PrivacyModalProps) {
           <section>
             <h3 className="font-semibold text-gray-900 mb-1">localStorage</h3>
             <p className="text-gray-600 leading-relaxed">
-              We store one key (<code className="bg-gray-100 px-1 rounded text-xs">lotto_gdpr_dismissed</code>) in your browser's localStorage to remember that you've seen this notice. No data leaves your device.
+              We store one key (<code className="bg-gray-100 px-1 rounded-sm text-xs">lotto_gdpr_dismissed</code>) in your browser's localStorage to remember that you've seen this notice. No data leaves your device.
             </p>
           </section>
 

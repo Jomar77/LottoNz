@@ -21,7 +21,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
         <div className="flex items-center gap-3.5">
           <label
             htmlFor="date-from"
-            className="w-28 flex-shrink-0 text-sm font-medium text-gray-700"
+            className="w-28 shrink-0 text-sm font-medium text-gray-700"
           >
             History from
           </label>
@@ -33,7 +33,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             min={dateFromMin}
             max={dateFromMax}
             aria-describedby="date-from-counter"
-            className="flex-1 min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-highlight-blue focus:outline-none focus:ring-2 focus:ring-highlight-blue/20"
+            className="flex-1 min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-highlight-blue focus:outline-hidden focus:ring-2 focus:ring-highlight-blue/20"
           />
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -43,7 +43,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
           <button
             onClick={() => setDateFrom('')}
             disabled={!dateFrom}
-            className="text-xs font-semibold text-highlight-blue hover:underline disabled:opacity-40 disabled:no-underline flex-shrink-0"
+            className="text-xs font-semibold text-highlight-blue hover:underline disabled:opacity-40 disabled:no-underline shrink-0"
           >
             All history
           </button>
@@ -67,7 +67,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             }}
           >
             <span
-              className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               style={{ background: `${color}1f` }}
             >
               <Icon size={20} color={color} />
@@ -78,7 +78,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             </span>
             <span
               aria-hidden="true"
-              className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0 transition-all"
+              className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 transition-all"
               style={{
                 background: selected ? color : '#fff',
                 border: `2px solid ${selected ? color : '#d1d5db'}`,

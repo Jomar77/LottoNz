@@ -1,24 +1,62 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --color-base: #3c2d66;
+  --color-accent: #fe8302;
+  --color-highlight-blue: #0174ad;
+  --color-highlight-cream: #fef68a;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Tailwind 4 gives buttons the default cursor and greys placeholders to
+     50% of the text color; keep the v3 look. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+
+  /* In the base layer so utilities (focus:outline-hidden on inputs) still
+     win, as they did in v3. Unlayered CSS beats every layer in v4. */
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: linear-gradient(135deg, #3c2d66 0%, #0190d6 100%);
+    min-height: 100vh;
+  }
+
+  /* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible). */
+  :focus-visible {
+    outline: 2px solid #0174ad;
+    outline-offset: 2px;
+  }
+}
 
 .picker-scroll::-webkit-scrollbar {
   display: none;
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #3c2d66 0%, #0190d6 100%);
-  min-height: 100vh;
-}
-
-/* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible). */
-:focus-visible {
-  outline: 2px solid #0174ad;
-  outline-offset: 2px;
-}

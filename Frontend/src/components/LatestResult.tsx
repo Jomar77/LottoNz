@@ -4,7 +4,7 @@ import { DataFreshnessNote } from './DataFreshnessNote';
 
 export function LatestResult({ latestResult, data }: { latestResult: LotteryResult; data: LotteryResult[] }) {
   return (
-    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl flex-shrink-0">
+    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl shrink-0">
       <div className="flex items-center gap-2 mb-4">
         <TrendingUp className="w-5 h-5 text-white/60" />
         <h2 className="text-xl font-semibold text-white">Latest Result</h2>
@@ -14,12 +14,12 @@ export function LatestResult({ latestResult, data }: { latestResult: LotteryResu
         {latestResult.numbers.map((num, idx) => (
           <div
             key={idx}
-            className="w-14 h-14 rounded-full bg-gradient-to-br from-base to-base flex items-center justify-center text-white text-xl font-bold shadow-lg"
+            className="w-14 h-14 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-xl font-bold shadow-lg"
           >
             {num}
           </div>
         ))}
-        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-2 border-white">
+        <div className="w-14 h-14 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-2 border-white">
           {latestResult.powerball}
         </div>
       </div>

@@ -36,7 +36,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </p>
             <button
               onClick={this.handleReload}
-              className="w-full py-3 bg-gradient-to-r from-base to-highlight-blue text-white font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 transition-all"
+              className="w-full py-3 bg-linear-to-r/srgb from-base to-highlight-blue text-white font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 transition-all"
             >
               Reload page
             </button>

@@ -19,11 +19,11 @@ export function Generator({ gen, count, data, loading }: {
   } = count;
 
   return (
-    <div className="order-2 lg:order-1 w-full lg:w-[28rem] flex-shrink-0 lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]">
+    <div className="order-2 lg:order-1 w-full lg:w-md shrink-0 lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]">
       <div className="bg-white rounded-2xl shadow-2xl overflow-hidden lg:h-full lg:flex lg:flex-col">
 
         {/* Panel header */}
-        <div className="px-6 pt-5 pb-4 border-b border-gray-100 flex-shrink-0">
+        <div className="px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-highlight-blue" />
             <h3 className="text-lg font-semibold text-gray-800">Lucky Tickets</h3>
@@ -57,7 +57,7 @@ export function Generator({ gen, count, data, loading }: {
 
         {/* Desktop counter (Bell Curve only — Strategies tab count is driven by the checklist) */}
         {engine !== 'strategy' && (
-          <div className="hidden lg:block p-6 border-b border-gray-100 flex-shrink-0">
+          <div className="hidden lg:block p-6 border-b border-gray-100 shrink-0">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider text-center mb-4">
               Number of Tickets
             </p>
@@ -82,7 +82,7 @@ export function Generator({ gen, count, data, loading }: {
                   value={bulkInputStr}
                   onChange={handleCountInput}
                   onBlur={handleCountBlur}
-                  className="w-20 text-center text-5xl font-bold text-gray-800 bg-transparent border-none outline-none focus:ring-2 focus:ring-highlight-blue/30 rounded-lg cursor-text"
+                  className="w-20 text-center text-5xl font-bold text-gray-800 bg-transparent border-none outline-hidden focus:ring-2 focus:ring-highlight-blue/30 rounded-lg cursor-text"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                   maxLength={2}
                 />
@@ -104,7 +104,7 @@ export function Generator({ gen, count, data, loading }: {
 
         {/* Strategies tab: ticket count is derived from the checklist selection */}
         {engine === 'strategy' && (
-          <div className="p-6 border-b border-gray-100 flex-shrink-0 text-center">
+          <div className="p-6 border-b border-gray-100 shrink-0 text-center">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
               Number of Tickets
             </p>
@@ -118,11 +118,11 @@ export function Generator({ gen, count, data, loading }: {
         )}
 
         {/* Generate button */}
-        <div className="p-5 border-b border-gray-100 flex-shrink-0">
+        <div className="p-5 border-b border-gray-100 shrink-0">
           <button
             onClick={handleGenerate}
             disabled={loading || liveLoading || data.length === 0 || (engine === 'strategy' && selectedStrategies.length === 0)}
-            className="w-full py-4 bg-gradient-to-r from-base to-highlight-blue text-white text-lg font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
+            className="w-full py-4 bg-linear-to-r/srgb from-base to-highlight-blue text-white text-lg font-bold rounded-xl hover:from-base/90 hover:to-highlight-blue/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2"
           >
             {liveLoading && <Loader2 className="w-5 h-5 animate-spin" />}
             {(() => {
@@ -135,7 +135,7 @@ export function Generator({ gen, count, data, loading }: {
           </button>
           {liveError && (
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{liveError}</span>
             </div>
           )}
@@ -146,7 +146,7 @@ export function Generator({ gen, count, data, loading }: {
           )}
           {generatedList.length > 0 && generatedKey !== null && generatedKey !== requestKey && !liveLoading && (
             <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-amber-700">
-              <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               Settings changed — regenerate to refresh these tickets.
             </p>
           )}
@@ -156,7 +156,7 @@ export function Generator({ gen, count, data, loading }: {
         {generatedList.length > 0 && (
           <div className="flex-1 min-h-0 flex flex-col">
             {/* Label with engine indicator */}
-            <div className="px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-center gap-2 flex-shrink-0">
+            <div className="px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-center gap-2 shrink-0">
               {engine === 'gaussian' ? (
                 <Settings className="w-4 h-4 text-base" />
               ) : activeDef ? (
@@ -174,19 +174,19 @@ export function Generator({ gen, count, data, loading }: {
               {generatedList.map((ticket, ticketIdx) => (
                 <div key={ticketIdx} className="rounded-xl bg-gray-50 px-3 py-2.5">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-sm font-semibold text-gray-500 w-5 flex-shrink-0 tabular-nums text-right">
+                    <span className="text-sm font-semibold text-gray-500 w-5 shrink-0 tabular-nums text-right">
                       {ticketIdx + 1}
                     </span>
                     <div className="flex items-center gap-2 flex-1">
                       {ticket.numbers.map((num, idx) => (
                         <span
                           key={idx}
-                          className="w-10 h-10 rounded-full bg-gradient-to-br from-base to-base flex items-center justify-center text-white text-base font-bold shadow-sm tabular-nums"
+                          className="w-10 h-10 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-[1rem]/6 font-bold shadow-xs tabular-nums"
                         >
                           {num}
                         </span>
                       ))}
-                      <span className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-base font-bold shadow-md border-2 border-white tabular-nums">
+                      <span className="w-10 h-10 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-[1rem]/6 font-bold shadow-md border-2 border-white tabular-nums">
                         {ticket.powerball}
                       </span>
                     </div>
@@ -212,7 +212,7 @@ export function Generator({ gen, count, data, loading }: {
               {generatedList.map((ticket, ticketIdx) => (
                 <div
                   key={ticketIdx}
-                  className="bg-gradient-to-br from-base/10 to-highlight-blue/10 rounded-xl p-4 border-2 border-base/20"
+                  className="bg-linear-to-br/srgb from-base/10 to-highlight-blue/10 rounded-xl p-4 border-2 border-base/20"
                 >
                   <p className="text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wider">
                     Ticket {ticketIdx + 1}
@@ -229,7 +229,7 @@ export function Generator({ gen, count, data, loading }: {
                     {ticket.numbers.map((num, idx) => (
                       <div
                         key={idx}
-                        className="w-14 h-14 rounded-full bg-gradient-to-br from-base to-base flex items-center justify-center text-white text-xl font-bold shadow-lg animate-bounce"
+                        className="w-14 h-14 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-xl font-bold shadow-lg animate-bounce"
                         style={{
                           animationDelay: `${(ticketIdx * 7 + idx) * 60}ms`,
                           animationDuration: '1s',
@@ -240,7 +240,7 @@ export function Generator({ gen, count, data, loading }: {
                       </div>
                     ))}
                     <div
-                      className="w-14 h-14 rounded-full bg-gradient-to-br from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-4 border-white animate-bounce"
+                      className="w-14 h-14 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-xl font-bold shadow-lg border-4 border-white animate-bounce"
                       style={{
                         animationDelay: `${(ticketIdx * 7 + 6) * 60}ms`,
                         animationDuration: '1s',
