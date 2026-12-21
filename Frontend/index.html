@@ -113,6 +113,8 @@
       ClaudeBot, PerplexityBot, social scrapers, Google's first pass).
       Removed on mount by removeSeoFallback() in src/main.tsx — real users
       never see it. Keep the copy in sync with App.tsx (STRATEGY_COPY).
+      The latest-draw marker is filled from public/results.json at build
+      time (plugins/latestDraw.ts).
     -->
     <div id="seo-fallback">
       <h1>LottoNz Smart Picker — NZ Lotto Number Generator</h1>
@@ -121,6 +123,7 @@
         1,800+ historical draws. Free, no signup. Numbers 1–40, Powerball
         1–10, following the official NZ Lotto format.
       </p>
+      <!-- latest-draw -->
       <h2>Generation engines</h2>
       <p>
         Two engines are available: a hybrid Gaussian (bell-curve)
