@@ -6,6 +6,8 @@ at answer time, so nothing goes stale when new draws land.
 
 ## Order of work
 
+**One click:** [Open training/train_colab.ipynb in Colab](https://colab.research.google.com/github/Jomar77/LottoNz/blob/main/training/train_colab.ipynb), pick a T4 GPU and press Run all. It runs steps 1 to 5 below and downloads the GGUF with its SHA-256.
+
 | Step | Where | Command | Issue |
 |---|---|---|---|
 | 1. Build data | any machine | `python -m api.build_dataset eval` | #26 |
