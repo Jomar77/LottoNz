@@ -9,8 +9,9 @@ RESEARCH_DIR = REPO_ROOT / "research"
 
 # `or` (not a .get default) so an empty RESULTS_JSON_PATH — e.g. a blank
 # compose variable — falls back instead of resolving Path("") to ".".
+BAKED_RESULTS_JSON = REPO_ROOT / "Frontend" / "public" / "results.json"
 RESULTS_JSON = Path(
-    os.environ.get("RESULTS_JSON_PATH") or str(REPO_ROOT / "Frontend" / "public" / "results.json")
+    os.environ.get("RESULTS_JSON_PATH") or str(BAKED_RESULTS_JSON)
 )
 
 CORS_ORIGINS: list[str] = [

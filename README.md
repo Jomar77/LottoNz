@@ -75,10 +75,10 @@ npm run build
     environment:
       RESULTS_JSON_PATH: /data/results.json
     volumes:
-      - ./data/results.json:/data/results.json:ro
+      - ./data:/data:ro
 ```
 
-The API checks the file's modification time on each request and reloads it when it changes, so replacing the file (write a temp file, then rename it over) shows up on the next request with no restart. Without the mount it uses the copy baked into the image.
+Mount the folder, not the file: a single-file mount stays on the old file once the new one is renamed over it. The API checks the file's modification time on each request and reloads it when it changes, so replacing the file (write a temp file in the same folder, then rename it over) shows up on the next request with no restart. If the file is missing or unreadable at startup, the API uses the copy baked into the image; if a later version is unreadable, it keeps serving the last good draws.
 
 ## More docs
 
