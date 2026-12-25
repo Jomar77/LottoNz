@@ -1,0 +1,61 @@
+"""#58: replacing the mounted results.json changes /health's latest_draw with no restart."""
+import json
+import os
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import api.deps as deps
+from api.config import REPO_ROOT
+
+BAKED = REPO_ROOT / "Frontend" / "public" / "results.json"
+
+
+@pytest.fixture
+def mounted(tmp_path, monkeypatch):
+    path = tmp_path / "results.json"
+    shutil.copy(BAKED, path)
+    monkeypatch.setattr(deps, "RESULTS_JSON", path)
+    monkeypatch.setattr(deps, "_cache", deps._DataCache())
+    return path
+
+
+def _add_draw(path: Path, date: str) -> None:
+    draws = json.loads(path.read_text(encoding="utf-8"))
+    draws.insert(0, {**draws[0], "date": date})
+    tmp = path.with_name(".results.json.tmp")
+    tmp.write_text(json.dumps(draws), encoding="utf-8")
+    os.replace(tmp, path)
+    st = path.stat()
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000_000))
+
+
+def test_health_picks_up_a_replaced_file(mounted):
+    from api.main import app
+
+    client = TestClient(app)
+    before = client.get("/health").json()["latest_draw"]
+    _add_draw(mounted, "2099-01-03")
+    assert before != "2099-01-03"
+    assert client.get("/health").json()["latest_draw"] == "2099-01-03"
+
+
+def test_a_file_replaced_while_loading_is_read_again(mounted, monkeypatch):
+    # The mtime must be taken before the read, or a write during the read is missed for good.
+    real_load = deps.load_draws
+    replaced = []
+
+    def load_then_replace(path):
+        draws = real_load(path)
+        if not replaced:
+            replaced.append(True)
+            _add_draw(mounted, "2099-02-07")
+        return draws
+
+    monkeypatch.setattr(deps, "load_draws", load_then_replace)
+    _, first = deps.get_data()
+    assert first[0]["date"] != "2099-02-07"
+    _, second = deps.get_data()
+    assert second[0]["date"] == "2099-02-07"
