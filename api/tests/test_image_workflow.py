@@ -36,7 +36,7 @@ def test_pushes_the_tested_commit_with_sha_and_latest_tags(wf):
     assert steps["docker/login-action"]["with"]["password"] == "${{ secrets.GITHUB_TOKEN }}"
     build = steps["docker/build-push-action"]["with"]
     assert build["push"] is True
-    assert build["tags"].split() == [
+    assert build["tags"].splitlines() == [
         "ghcr.io/jomar77/lottonz-api:${{ github.event.workflow_run.head_sha }}",
         "ghcr.io/jomar77/lottonz-api:latest",
     ]
