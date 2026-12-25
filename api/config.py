@@ -7,9 +7,9 @@ API_DIR = Path(__file__).resolve().parent
 REPO_ROOT = API_DIR.parent
 RESEARCH_DIR = REPO_ROOT / "research"
 
+BAKED_RESULTS_JSON = REPO_ROOT / "Frontend" / "public" / "results.json"
 # `or` (not a .get default) so an empty RESULTS_JSON_PATH — e.g. a blank
 # compose variable — falls back instead of resolving Path("") to ".".
-BAKED_RESULTS_JSON = REPO_ROOT / "Frontend" / "public" / "results.json"
 RESULTS_JSON = Path(
     os.environ.get("RESULTS_JSON_PATH") or str(BAKED_RESULTS_JSON)
 )
