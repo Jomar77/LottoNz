@@ -59,3 +59,19 @@ def test_a_file_replaced_while_loading_is_read_again(mounted, monkeypatch):
     assert first[0]["date"] != "2099-02-07"
     _, second = deps.get_data()
     assert second[0]["date"] == "2099-02-07"
+
+
+def test_a_corrupt_file_keeps_serving_the_last_good_draws(mounted):
+    _, good = deps.get_data()
+    mounted.write_text("[{ half written", encoding="utf-8")
+    st = mounted.stat()
+    os.utime(mounted, ns=(st.st_atime_ns, st.st_mtime_ns + 4_000_000_000))
+    _, after = deps.get_data()
+    assert after == good
+
+
+def test_a_missing_mounted_file_falls_back_to_the_baked_in_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(deps, "RESULTS_JSON", tmp_path / "not-mounted.json")
+    monkeypatch.setattr(deps, "_cache", deps._DataCache())
+    _, draws = deps.get_data()
+    assert draws == json.loads(BAKED.read_text(encoding="utf-8"))
