@@ -8,9 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import api.deps as deps
-from api.config import REPO_ROOT
-
-BAKED = REPO_ROOT / "Frontend" / "public" / "results.json"
+from api.config import BAKED_RESULTS_JSON as BAKED
 
 
 @pytest.fixture
@@ -22,14 +20,18 @@ def mounted(tmp_path, monkeypatch):
     return path
 
 
+def _bump(path: Path, seconds: int) -> None:
+    st = path.stat()
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + seconds * 1_000_000_000))
+
+
 def _add_draw(path: Path, date: str) -> None:
     draws = json.loads(path.read_text(encoding="utf-8"))
     draws.insert(0, {**draws[0], "date": date})
     tmp = path.with_name(".results.json.tmp")
     tmp.write_text(json.dumps(draws), encoding="utf-8")
     os.replace(tmp, path)
-    st = path.stat()
-    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000_000))
+    _bump(path, 2)
 
 
 def test_health_picks_up_a_replaced_file(mounted):
@@ -64,8 +66,7 @@ def test_a_file_replaced_while_loading_is_read_again(mounted, monkeypatch):
 def test_a_corrupt_file_keeps_serving_the_last_good_draws(mounted):
     _, good = deps.get_data()
     mounted.write_text("[{ half written", encoding="utf-8")
-    st = mounted.stat()
-    os.utime(mounted, ns=(st.st_atime_ns, st.st_mtime_ns + 4_000_000_000))
+    _bump(mounted, 4)
     _, after = deps.get_data()
     assert after == good
 
@@ -75,11 +76,6 @@ def test_a_missing_mounted_file_falls_back_to_the_baked_in_copy(tmp_path, monkey
     monkeypatch.setattr(deps, "_cache", deps._DataCache())
     _, draws = deps.get_data()
     assert draws == json.loads(BAKED.read_text(encoding="utf-8"))
-
-
-def _bump(path: Path, seconds: int) -> None:
-    st = path.stat()
-    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + seconds * 1_000_000_000))
 
 
 def test_a_good_file_after_a_bad_one_is_picked_up(mounted, monkeypatch):
@@ -121,3 +117,15 @@ def test_a_file_that_stays_missing_is_not_reread_every_request(tmp_path, monkeyp
     for _ in range(3):
         deps.get_data()
     assert len(calls) == 2  # the missing file once, then the baked-in copy once
+
+
+def test_a_rename_over_with_the_same_mtime_is_still_picked_up(mounted):
+    deps.get_data()
+    draws = json.loads(mounted.read_text(encoding="utf-8"))
+    draws.insert(0, {**draws[0], "date": "2099-04-04"})
+    st = mounted.stat()
+    tmp = mounted.with_name(".results.json.tmp")
+    tmp.write_text(json.dumps(draws), encoding="utf-8")
+    os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))  # as cp -p or rsync -t would
+    os.replace(tmp, mounted)
+    assert deps.get_data()[1][0]["date"] == "2099-04-04"

@@ -28,14 +28,17 @@ class _DataCache:
 
     def __init__(self) -> None:
         self._data: tuple[pd.DataFrame, list[dict]] | None = None
-        self._mtime: float | None = None  # mtime last tried; None while the file is missing
+        # (mtime_ns, inode, size) of the file last tried; None while it is missing.
+        # The inode catches a rename-over that keeps the mtime (cp -p, rsync -t).
+        self._mtime: tuple[int, int, int] | None = None
 
     @staticmethod
-    def _stat() -> float | None:
+    def _stat() -> tuple[int, int, int] | None:
         try:
-            return RESULTS_JSON.stat().st_mtime
+            st = RESULTS_JSON.stat()
         except OSError:
             return None
+        return st.st_mtime_ns, st.st_ino, st.st_size
 
     @staticmethod
     def _read(path: Path) -> tuple[pd.DataFrame, list[dict]]:
