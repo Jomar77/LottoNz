@@ -75,3 +75,49 @@ def test_a_missing_mounted_file_falls_back_to_the_baked_in_copy(tmp_path, monkey
     monkeypatch.setattr(deps, "_cache", deps._DataCache())
     _, draws = deps.get_data()
     assert draws == json.loads(BAKED.read_text(encoding="utf-8"))
+
+
+def _bump(path: Path, seconds: int) -> None:
+    st = path.stat()
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + seconds * 1_000_000_000))
+
+
+def test_a_good_file_after_a_bad_one_is_picked_up(mounted, monkeypatch):
+    # A writer that finishes between the failed read and the bookkeeping must not be missed.
+    deps.get_data()
+    good = mounted.read_text(encoding="utf-8")
+    mounted.write_text("[{ half written", encoding="utf-8")
+    _bump(mounted, 4)
+    real_load = deps.load_draws
+
+    def fail_then_finish(path):
+        try:
+            return real_load(path)
+        finally:
+            draws = json.loads(good)
+            draws.insert(0, {**draws[0], "date": "2099-03-07"})
+            mounted.write_text(json.dumps(draws), encoding="utf-8")
+            _bump(mounted, 8)
+
+    monkeypatch.setattr(deps, "load_draws", fail_then_finish)
+    deps.get_data()
+    monkeypatch.setattr(deps, "load_draws", real_load)
+    _, draws = deps.get_data()
+    assert draws[0]["date"] == "2099-03-07"
+
+
+def test_valid_json_of_the_wrong_shape_falls_back_at_startup(mounted):
+    mounted.write_text(json.dumps([{"date": "2099-01-01", "numbers": None, "powerball": 1}]), encoding="utf-8")
+    _, draws = deps.get_data()
+    assert draws == json.loads(BAKED.read_text(encoding="utf-8"))
+
+
+def test_a_file_that_stays_missing_is_not_reread_every_request(tmp_path, monkeypatch):
+    monkeypatch.setattr(deps, "RESULTS_JSON", tmp_path / "not-mounted.json")
+    monkeypatch.setattr(deps, "_cache", deps._DataCache())
+    calls = []
+    real_load = deps.load_draws
+    monkeypatch.setattr(deps, "load_draws", lambda p: calls.append(p) or real_load(p))
+    for _ in range(3):
+        deps.get_data()
+    assert len(calls) == 2  # the missing file once, then the baked-in copy once
