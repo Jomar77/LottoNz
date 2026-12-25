@@ -237,3 +237,29 @@ def test_cli_run_stamps_sitemap(tmp_results: Path, tmp_predictions: Path, tmp_pa
 
     text = sitemap.read_text(encoding="utf-8")
     assert "2026-06-30" not in text, "lastmod was not restamped by main()"
+
+
+def test_scraper_commits_the_results_file_that_exists_on_linux():
+    """#23: on the box (case-sensitive) git must add Frontend/public/results.json,
+    not frontend/..., or the new draws never get committed."""
+    import sys
+
+    scraper_dir = str(Path(__file__).resolve().parents[1] / "src" / "scrapers")
+    if scraper_dir not in sys.path:
+        sys.path.insert(0, scraper_dir)
+    import mylotto_scraper
+
+    added: list[str] = []
+
+    def fake_run(cmd, **kwargs):
+        m = MagicMock(returncode=0, stdout=" M Frontend/public/results.json\n", stderr="")
+        if cmd[:2] == ["git", "add"]:
+            added.append(cmd[2])
+        return m
+
+    with patch("subprocess.run", side_effect=fake_run), patch("time.sleep"), patch("os.chdir"):
+        scraper = mylotto_scraper.MyLottoScraper.__new__(mylotto_scraper.MyLottoScraper)
+        scraper.git_commit_and_push()
+
+    assert mylotto_scraper.RESULTS_JSON.exists()
+    assert "Frontend/public/results.json" in added
