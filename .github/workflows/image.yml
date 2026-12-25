@@ -9,6 +9,11 @@ on:
     types: [completed]
     branches: [main]
 
+# One build at a time, in order, so an older build can't take :latest last.
+concurrency:
+  group: ghcr-image
+  cancel-in-progress: false
+
 jobs:
   push:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
@@ -34,6 +39,7 @@ jobs:
         with:
           context: .
           push: true
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           tags: |
             ghcr.io/jomar77/lottonz-api:${{ github.event.workflow_run.head_sha }}
             ghcr.io/jomar77/lottonz-api:latest
