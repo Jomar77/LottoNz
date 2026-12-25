@@ -83,6 +83,7 @@ Mount the folder, not the file: a single-file mount stays on the old file once t
 ## More docs
 
 - `PLAN.md`: the build log and what's still open.
+- `deploy/api/README.md`: the box steps for the API: the image pull timer, rollback, the Uptime Kuma monitor and the draw scraper schedule.
 - `docs/predictions_contract.md`: the shape of `predictions.json`.
 - `docs/archive/`: old reviews and plans, kept for history.
 
