@@ -53,7 +53,8 @@ EXCEL_FILE = DATA_DIR / 'december.xlsx'
 DOWNLOADS_DIR = Path.home() / 'Downloads'
 CONVERT_SCRIPT = SRC_DIR / 'utils' / 'json_converter.py'
 REFRESH_SCRIPT = BACKEND_DIR / 'scripts' / 'refresh_data.py'
-RESULTS_JSON = REPO_DIR / 'frontend' / 'public' / 'results.json'
+# The folder is Frontend/ in git. Windows doesn't care about case; the box does (#23).
+RESULTS_JSON = REPO_DIR / 'Frontend' / 'public' / 'results.json'
 
 
 class MyLottoScraper:
@@ -311,7 +312,7 @@ class MyLottoScraper:
             # Add the updated files
             files_to_add = [
                 'research/src/lotto-data/december.xlsx',
-                'frontend/public/results.json'
+                RESULTS_JSON.relative_to(REPO_DIR).as_posix(),
             ]
             
             for file in files_to_add:
