@@ -69,7 +69,16 @@ npm run build
 ## Deploying
 
 - **Frontend:** merge to `main`. Vercel builds `Frontend/` and publishes it.
-- **API:** the root `Dockerfile` builds the image (it serves on port 8080). The homelab runs it next to `cloudflared`, which forwards `lottonz-api.jncrd.dev` to it. The compose file lives in the homelab repo, not here.
+- **API:** the root `Dockerfile` builds the image (it serves on port 8080). The homelab runs it next to `cloudflared`, which forwards `lottonz-api.jncrd.dev` to it. The compose file lives in the homelab repo, not here. To load new draws without rebuilding the image, mount the data file read-only and point the API at it:
+
+```yaml
+    environment:
+      RESULTS_JSON_PATH: /data/results.json
+    volumes:
+      - ./data/results.json:/data/results.json:ro
+```
+
+The API checks the file's modification time on each request and reloads it when it changes, so replacing the file (write a temp file, then rename it over) shows up on the next request with no restart. Without the mount it uses the copy baked into the image.
 
 ## More docs
 

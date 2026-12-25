@@ -29,9 +29,11 @@ class _DataCache:
 
     def get(self) -> tuple[pd.DataFrame, list[dict]]:
         if self._df is None or self._needs_reload():
+            # Take the mtime before reading: a file replaced mid-read then still looks changed.
+            mtime = RESULTS_JSON.stat().st_mtime
             self._draws = load_draws(RESULTS_JSON)
             self._df = to_dataframe(self._draws)
-            self._mtime = RESULTS_JSON.stat().st_mtime
+            self._mtime = mtime
         return self._df, self._draws
 
 
