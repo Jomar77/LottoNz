@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   validatePredictionSet,
   formatStrategyLabel,
@@ -6,6 +6,7 @@ import {
   formatFallacyExplanation,
   orderPredictionSets,
   getDataFreshness,
+  generateNumbers,
 } from './utils';
 import type { PredictionSet } from './types';
 
@@ -160,5 +161,19 @@ describe('getDataFreshness', () => {
   it('defaults `now` to the current time when omitted', () => {
     const veryOld = '2000-01-01';
     expect(getDataFreshness(veryOld)).toBe('stale');
+  });
+});
+
+describe('generateNumbers fallback', () => {
+  it('still returns a valid ticket when no attempt meets the preferences', () => {
+    vi.stubGlobal('window', { crypto: globalThis.crypto }); // tests run in node
+    // An unknown spread can never be met, so every attempt fails and the fallback is used.
+    const prefs = { spread: 'never' as never, leaning: 'middle', consecutive: 'no' } as const;
+    const { numbers, powerball } = generateNumbers([], prefs);
+    expect(numbers).toHaveLength(6);
+    expect(new Set(numbers).size).toBe(6);
+    expect(numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= 40)).toBe(true);
+    expect(powerball >= 1 && powerball <= 10).toBe(true);
+    vi.unstubAllGlobals();
   });
 });
