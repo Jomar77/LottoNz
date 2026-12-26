@@ -1,201 +1,58 @@
-# LottoNZ Backend
+# research
 
-Python backend for lottery number generation and data scraping.
+The draw scraper, the data pipeline, and the strategy engine that the API imports. See the [root README](../README.md) for how it fits with the frontend and API.
 
-## 🏗️ Project Structure
+## Setup
 
-```
-Backend/
-├── src/
-│   ├── Core/           # Business logic
-│   │   └── lotto_generator.py
-│   ├── Scrapers/       # Web scrapers
-│   │   ├── mylotto_scraper.py
-│   │   └── scheduler.py
-│   └── Utils/          # Helper functions
-│       ├── data_cleaner.py
-│       ├── file_search.py
-│       └── json_converter.py
-├── tests/              # Unit tests
-├── scripts/            # Setup and deployment scripts
-│   └── run_scheduler.py
-└── requirements.txt    # Python dependencies
-```
-
-## ⚙️ Setup
-
-### Prerequisites
-- Python 3.8 or higher
-- Firefox browser (for web scraping)
-
-### 1. Create Virtual Environment (at ROOT level)
-
-⚠️ **IMPORTANT**: Create `.venv` at the **root** level (LottoNZ/), NOT in Backend/
+Run from the repo root, in the same venv the API uses (Python 3.14 in CI):
 
 ```bash
-# Navigate to project root
-cd LottoNZ
-
-# Create virtual environment
 python -m venv .venv
-
-# Activate it:
-# Windows:
-.venv\Scripts\activate
-
-# macOS/Linux:
-source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r research/requirements.txt -r research/requirements-dev.txt
+cp research/.env.example research/.env   # optional: scraper settings
 ```
 
-### 2. Install Dependencies
-```bash
-cd Backend
-pip install -r requirements.txt
+The scraper needs Firefox. geckodriver is downloaded on the first run.
 
-# Dev dependencies (for testing)
-pip install -r requirements-dev.txt
-```
+## What's here
 
-### 3. Configure Environment
-```bash
-copy .env.example .env
-# Edit .env with your credentials if needed
-```
+| Path | What it does |
+|---|---|
+| `src/scrapers/mylotto_scraper.py` | Downloads the results spreadsheet from MyLotto with headless Firefox, saves it as `src/lotto-data/december.xlsx`, runs `scripts/refresh_data.py`, then commits and pushes the new data. |
+| `src/scrapers/scheduler.py` | Wraps the scraper: records the last run in `last_run.json`, skips if a run isn't due, logs to `scraper.log`. |
+| `scripts/refresh_data.py` | Excel to `Frontend/public/results.json`, then `predictions.json`. `--predictions-only` skips the Excel step. |
+| `src/core/prediction_engine.py` | The strategy engine behind the API's `/predict/strategies` endpoints and `predictions.json`. |
+| `src/core/decay_generator.py` | An experimental generator modelled on radioactive decay. `--help` lists its options. |
+| `scripts/null_experiment.py` | Checks whether hot, cold or frequency picks beat a random quick pick on past draws. They don't. |
+| `scripts/run_scheduler.py` | Sets up the scraper as Windows scheduled tasks (see below). |
+| `notebooks/` | Exploration only. |
 
-## 🚀 Usage
-
-### Run Scraper
-```bash
-# One-time run
-python -m src.Scrapers.scheduler
-
-# Or use the helper script
-python scripts/run_scheduler.py --now
-```
-
-### Setup Scheduled Scraping
-
-#### Cross-Platform (Recommended)
-```bash
-python scripts/run_scheduler.py
-```
-
-#### Windows
-```bash
-python scripts/run_scheduler.py
-```
-
-### Generate Lotto Numbers
-```bash
-python -m src.Core.lotto_generator
-```
-
-## 🧪 Testing
+## Running the scraper
 
 ```bash
-# Run all tests
-pytest tests/
-
-# Run with coverage
-pytest tests/ --cov=src --cov-report=html
-
-# Run specific test
-pytest tests/test_lotto_generator.py
+cd research
+python scripts/run_scheduler.py --now      # run once now
+python scripts/run_scheduler.py            # Windows: create the scheduled tasks
 ```
 
-## 📝 Development
+On Windows, `run_scheduler.py` creates two tasks: `LottoNZ_Monthly_Scraper` (15th of each month, 5 PM) and `LottoNZ_Startup_Check` (2 minutes after boot, to catch a missed run). On macOS and Linux it only prints a hint; for the homelab cron line, see `deploy/api/README.md`.
 
-### Adding New Features
-1. Create module in appropriate folder (Core/Scrapers/Utils)
-2. Add corresponding test in `tests/`
-3. Update `__init__.py` if creating new module
-4. Run tests before committing
+Remove the Windows tasks with `schtasks /delete /tn LottoNZ_Monthly_Scraper /f` and `schtasks /delete /tn LottoNZ_Startup_Check /f`.
 
-### Code Style
-- Follow PEP 8
-- Use type hints where appropriate
-- Add docstrings to all public functions/classes
+## Settings (`.env`)
 
-## 🔧 Troubleshooting
+| Variable | Default |
+|---|---|
+| `FIREFOX_PATH` | Auto-detected. Set it only if Firefox is somewhere unusual. |
+| `MYLOTTO_URL` | `https://mylotto.co.nz/game-information` |
+| `MAX_RETRIES` | `3` |
+| `RETRY_DELAY` | `60` seconds |
+| `ENABLE_AUTO_COMMIT` | `true`: commit and push the new data after a scrape |
+| `GIT_COMMIT_DELAY` | `60` seconds before the commit |
 
-### Virtual Environment Issues
-
-**Error**: "Unable to handle ... .venv\Scripts\python.exe"
-
-**Solution**: 
-1. Delete `.venv` from Backend folder if it exists
-2. Create `.venv` at root level: `LottoNZ/.venv` (not Backend/.venv)
-3. Reload VS Code:
-   - Press `Ctrl+Shift+P`
-   - Type "Developer: Reload Window"
-4. Select Python interpreter:
-   - Press `Ctrl+Shift+P`
-   - Type "Python: Select Interpreter"
-   - Choose the one with `.venv` in the path
-
-### Import Errors
-
-Make sure you're running from the Backend directory with `-m` flag:
-```bash
-cd Backend
-python -m src.Core.lotto_generator  # ✅ Correct
-# NOT: python src/Core/lotto_generator.py  # ❌ Wrong
-```
-
-### Scraper Errors
+## Tests
 
 ```bash
-# Check logs
-type src\Scrapers\scraper.log
-
-# Check last run status
-type src\Scrapers\last_run.json
-
-# Test manually
-python -m src.Scrapers.mylotto_scraper
+cd research && python -m pytest tests/ -q
 ```
-
-## 📂 Data
-
-Data files live in `../Data/` (outside Backend):
-- `raw/` - Scraped data from MyLotto NZ
-- `processed/` - Cleaned data ready for analysis
-
-## 🛠️ Tech Stack
-
-- **Python 3.8+**
-- **Selenium** - Web scraping
-- **Pandas** - Data processing  
-- **Schedule** - Task scheduling
-- **pytest** - Testing framework
-
-## 📋 Configuration
-
-Environment variables (`.env`):
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `FIREFOX_PATH` | Path to Firefox executable | Auto-detected |
-| `MYLOTTO_URL` | URL to scrape | `https://mylotto.co.nz/game-information` |
-| `MAX_RETRIES` | Number of retry attempts | `3` |
-| `RETRY_DELAY` | Delay between retries (seconds) | `60` |
-| `LOG_LEVEL` | Logging level | `INFO` |
-
-## 🚧 TODO
-
-- [ ] Rename folders to lowercase (Core → core, Utils → utils, Scrapers → scrapers)
-- [ ] Add CI/CD pipeline (GitHub Actions)
-- [ ] Improve test coverage (>80%)
-- [ ] Add FastAPI REST endpoints
-- [ ] Docker containerization
-- [ ] Database integration (PostgreSQL/SQLite)
-
-## 📖 Documentation
-
-- See `../Docs/` for setup guides and reference docs
-- Each module has inline docstrings
-- Run `pydoc` for API documentation
-
-## 📄 License
-
-See repository root for license information.
