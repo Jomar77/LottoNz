@@ -138,7 +138,8 @@ export function generateNumbers(
 ): GeneratedNumbers {
   const frequencies = calculateFrequencies(historicalData);
   const maxAttempts = 2000;
-  
+  let last: number[] = [];
+
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const numbers: number[] = [];
     
@@ -149,6 +150,7 @@ export function generateNumbers(
         numbers.push(num);
       }
     }
+    last = numbers;
     
     const spread = calculateSpread(numbers);
     const hasConsec = hasConsecutive(numbers);
@@ -171,9 +173,9 @@ export function generateNumbers(
     }
   }
   
-  // High-entropy fallback
+  // No attempt met every preference: return the last valid ticket rather than a fixed one.
   return {
-    numbers: [4, 8, 15, 16, 23, 42],
+    numbers: last.sort((a, b) => a - b),
     powerball: generatePowerball()
   };
 }
