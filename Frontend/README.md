@@ -1,133 +1,37 @@
-# LottoNz Smart Picker - Frontend
+# LottoNz Smart Picker: frontend
 
-Modern React application for generating weighted lottery numbers based on historical data.
+React 19 + TypeScript + Vite + Tailwind app, deployed on Vercel from `main`. See the [root README](../README.md) for how it fits with the API and the research scripts.
 
-## Features
-
-✨ **Smart Number Generation**
-- Frequency-weighted algorithm based on historical data (1834 draws from 2001-2025)
-- Customizable preferences: spread (tight/wide/mixed), leaning (left/middle/right), consecutive numbers
-- Real-time client-side generation
-
-🎨 **Modern UI**
-- Beautiful NZ-themed green/blue color palette
-- Fully responsive mobile-first design
-- Smooth animations and transitions
-- Collapsible preferences panel
-
-📊 **Data-Driven**
-- Latest draw results displayed
-- Historical data from december.xlsx
-- JSON-based data format
-
-## Setup
-
-### 1. Install Dependencies
 ```bash
-cd Frontend
-npm install
+npm ci
+npm run dev        # http://localhost:5173
+npm run test       # vitest
+npm run test:e2e   # Playwright, with axe accessibility checks
+npm run build      # tsc, then vite build into dist/
 ```
 
-### 2. Run Development Server
-```bash
-npm run dev
-```
-Open [http://localhost:5173/LottoNz/](http://localhost:5173/LottoNz/)
+## Data
 
-### 3. Build for Production
-```bash
-npm run build
-```
-Output will be in `Frontend/dist/`
+- `public/results.json`: every draw, newest first. The app and the API both read it.
+- `public/predictions.json`: precomputed output from `research/scripts/refresh_data.py`.
+- `plugins/latestDraw.ts` writes the latest draw into `index.html` at build time, so the page shows it without JavaScript.
 
-### 4. Preview Production Build
-```bash
-npm run preview
-```
+## How the Bell Curve picker works (`src/utils.ts`)
 
-## Project Structure
+Runs in the browser, no API needed.
 
-```
-Frontend/
-├── public/
-│   └── results.json          # Historical lottery data (1834 draws)
-├── src/
-│   ├── App.tsx              # Main application component
-│   ├── main.tsx             # React entry point
-│   ├── index.css            # Global styles
-│   ├── types.ts             # TypeScript interfaces
-│   ├── dataService.ts       # Data fetching logic
-│   ├── utils.ts             # Number generation algorithms
-│   └── vite-env.d.ts        # Vite type definitions
-├── index.html               # HTML entry point
-├── package.json             # Dependencies
-├── vite.config.ts           # Vite configuration
-├── tsconfig.json            # TypeScript configuration
-├── tailwind.config.js       # Tailwind CSS configuration
-└── postcss.config.js        # PostCSS configuration
-```
+- Each number from 1 to 40 is weighted by how often it has been drawn, then boosted by how close it is to a random target on a bell curve.
+- **Leaning** sets the curve's centre: left 10, middle 20, right 30. Mixed uses a wider curve centred on 20.
+- **Spread** (highest minus lowest number): tight is 18 or less, wide is 22 or more, mixed is anything.
+- **Consecutive**: yes needs at least one pair like 12, 13; no allows none.
+- A ticket that matches a past draw exactly is thrown away and picked again.
+- Powerball is 1 to 10 from a bell curve centred on 5.5, with no history weighting.
 
-## Algorithm Details
+None of this changes the odds. Every draw is random.
 
-### Weighted Selection
-- Numbers are weighted based on their historical frequency
-- More frequent numbers have higher probability of selection
+## Environment variables
 
-### Leaning Bias
-- **Left** (1-13): 2x weight multiplier
-- **Middle** (15-25): 2x weight multiplier  
-- **Right** (27-40): 2x weight multiplier
-
-### Spread Constraints
-- **Tight**: Max - Min ≤ 20
-- **Wide**: Max - Min ≥ 15
-- **Mixed**: No constraint
-
-### Consecutive Numbers
-- **Yes**: Must include at least one consecutive pair
-- **No**: No consecutive numbers allowed
-
-### Powerball
-- Randomly generated from 1-10
-- No historical weighting applied
-
-## Tech Stack
-
-- **React 18** - UI framework
-- **TypeScript** - Type safety
-- **Vite** - Build tool & dev server
-- **Tailwind CSS** - Styling
-- **Lucide React** - Icons
-- **PostCSS** - CSS processing
-
-## Data Update
-
-To update the lottery data:
-
-1. Place updated Excel file in `Backend/lotto-data/december.xlsx`
-2. Run the conversion script:
-```bash
-cd Backend
-python convert_to_json.py
-```
-3. The `Frontend/public/results.json` file will be updated automatically
-
-## Deployment
-
-The app is configured for GitHub Pages with base path `/LottoNz/`.
-
-To deploy:
-1. Build the app: `npm run build`
-2. Upload the `dist/` folder to GitHub Pages
-3. Ensure `results.json` is accessible
-
-## Environment Variables
-
-The app uses different data sources for dev vs production:
-- **Development**: `/results.json` (local file)
-- **Production**: GitHub raw URL (configure in `src/dataService.ts`)
-
-## License
-
-Private project for LottoNz Smart Picker
-
+| Variable | What it does |
+|---|---|
+| `VITE_API_BASE_URL` | Where the Strategies tab calls the API. Defaults to `http://localhost:8000`. |
+| `VITE_ASK_ENABLED` | Set to `true` to show the ask box once the API's `/ask` is switched on. |
