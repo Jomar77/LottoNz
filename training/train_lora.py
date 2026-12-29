@@ -38,14 +38,20 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def precision(bf16_ok: bool) -> dict:
+    """bf16 where the GPU has it (Ampere and newer), else fp16 (T4, the free Colab GPU)."""
+    return {"bf16": bf16_ok, "fp16": not bf16_ok}
+
+
 def main() -> None:
     args = parse_args()
 
     # Heavy imports after argument parsing so --help works without a GPU.
+    # Unsloth first: it patches trl and transformers on import.
+    from unsloth import FastLanguageModel, is_bfloat16_supported
+    from unsloth.chat_templates import train_on_responses_only
     from datasets import Dataset
     from trl import SFTConfig, SFTTrainer
-    from unsloth import FastLanguageModel
-    from unsloth.chat_templates import train_on_responses_only
 
     from api.services.ask_tools import TOOL_SCHEMAS
 
@@ -72,7 +78,8 @@ def main() -> None:
             per_device_train_batch_size=args.batch, gradient_accumulation_steps=args.accum,
             num_train_epochs=args.epochs, learning_rate=args.lr, warmup_steps=10, lr_scheduler_type="linear",
             optim="adamw_8bit", weight_decay=0.01, logging_steps=10,
-            eval_strategy="steps", eval_steps=50, seed=42, output_dir="out", report_to="none"))
+            eval_strategy="steps", eval_steps=50, seed=42, output_dir="out", report_to="none",
+            **precision(is_bfloat16_supported())))
 
     # Learn only from the assistant's turns, not from the question or the tool output.
     trainer = train_on_responses_only(trainer, instruction_part="<|im_start|>user\n",
