@@ -96,3 +96,20 @@ def test_the_freeform_file_has_20_questions():
 
     lines = Path(__file__).resolve().parents[2].joinpath("eval", "freeform.txt").read_text(encoding="utf-8")
     assert len([l for l in lines.splitlines() if l.strip() and not l.startswith("#")]) == 20
+
+
+def test_scoring_waits_longer_than_the_app(monkeypatch):
+    """One slow first reply (model still loading) must not end the whole run; latency is scored separately."""
+    seen = {}
+
+    class Client:
+        def with_options(self, timeout):
+            seen["timeout"] = timeout
+            return self
+
+    monkeypatch.setattr(eval_ask, "get_client", lambda: Client())
+    eval_ask.scoring_client()
+    assert seen["timeout"] == 300
+    monkeypatch.setenv("EVAL_TIMEOUT", "30")
+    eval_ask.scoring_client()
+    assert seen["timeout"] == 30

@@ -9,6 +9,7 @@ to eval_failures.jsonl for the next round of training data.
 """
 
 import json
+import os
 import re
 import statistics
 import sys
@@ -21,6 +22,12 @@ from api.services.ask_tools import TOOL_SCHEMAS, TOOLS
 INTS = re.compile(r"\d+")
 ALWAYS_ALLOWED = {"6", "40", "10"}   # rules of the game the model may state without a tool
 BARS = {"tool": 0.95, "args": 0.90, "faithful": 0.98, "refusal": 1.0}
+
+
+def scoring_client():
+    """The app's client with a longer wait (EVAL_TIMEOUT, default 300 s): a slow first reply while the
+    model loads shouldn't end the run, and latency is scored on its own."""
+    return get_client().with_options(timeout=float(os.environ.get("EVAL_TIMEOUT", 300)))
 
 
 def run(question: str, client) -> tuple[list, list, str, float]:
@@ -108,7 +115,7 @@ def freeform(path: str, client) -> list[str]:
 
 def main(path: str, client=None, failures_path: str = "eval_failures.jsonl") -> dict:
     rows = [json.loads(line) for line in open(path, encoding="utf-8")]
-    summary, failures = evaluate(rows, client or get_client())
+    summary, failures = evaluate(rows, client or scoring_client())
     print(f"tool choice   {summary['tool']:.1%}  (bar {BARS['tool']:.0%})")
     print(f"arguments     {summary['args']:.1%}  (bar {BARS['args']:.0%})")
     print(f"faithful nums {summary['faithful']:.1%}  (bar {BARS['faithful']:.0%})")
@@ -123,6 +130,6 @@ def main(path: str, client=None, failures_path: str = "eval_failures.jsonl") -> 
 
 if __name__ == "__main__":
     if sys.argv[1].endswith(".txt"):
-        freeform(sys.argv[1], get_client())
+        freeform(sys.argv[1], scoring_client())
     else:
         main(sys.argv[1])
