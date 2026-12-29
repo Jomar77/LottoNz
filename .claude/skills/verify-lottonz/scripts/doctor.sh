@@ -22,7 +22,7 @@ got="$(echo "$h" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("d
 acao="$(curl -s -o /dev/null -D - -H "Origin: $WEB_URL" "$API_URL/health" | tr -d '\r' | grep -i '^access-control-allow-origin:' | cut -d' ' -f2)"
 [ "$acao" = "$WEB_URL" ] && ok "API allows CORS from $WEB_URL" || bad "API CORS allow-origin is '$acao', want $WEB_URL"
 
-kill -0 "$WEB_PID" 2>/dev/null && ok "vite preview pid $WEB_PID alive" || bad "vite preview pid $WEB_PID gone"
+[ -n "${WEB_PID:-}" ] && kill -0 "$WEB_PID" 2>/dev/null && ok "vite preview pid ${WEB_PID:-} alive" || bad "vite preview pid ${WEB_PID:-none} gone"
 curl -sf "$WEB_URL/" | grep -q '<title>[^<]*LottoNz' && ok "$WEB_URL serves the LottoNz page" || bad "$WEB_URL does not serve LottoNz"
 grep -rqF "$API_URL" "$SCRATCH/dist/assets" && ok "built bundle calls $API_URL" || bad "built bundle does not reference $API_URL"
 exit $fail
