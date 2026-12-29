@@ -12,12 +12,13 @@ at answer time, so nothing goes stale when new draws land.
 |---|---|---|---|
 | 1. Build data | any machine | `python -m api.build_dataset eval` | #26 |
 | 2. Score the stock model | laptop with Ollama | `ollama pull qwen3:1.7b`, then `LLM_URL=http://localhost:11434/v1 LLM_MODEL=qwen3:1.7b python -m api.eval_ask eval/eval.jsonl` | #28 |
+| 2b. Read 20 hand-written questions | same | `LLM_URL=... LLM_MODEL=... python -m api.eval_ask eval/freeform.txt`, then read each answer: numbers only from tools, no predictions | #28 |
 | 3. Decide | | Stock model prints PASS: skip training and serve the stock GGUF | #28 |
 | 4. Train | Colab or Kaggle T4 | `pip install unsloth` then `python training/train_lora.py --data eval` | #30 |
 | 5. Score the fine-tune | laptop | load the GGUF in Ollama or `llama-server --jinja`, run step 2 against it | #31 |
 | 6. Optional challenger | GPU | `python training/train_lora.py --data eval --model unsloth/Qwen3.5-2B --no-4bit` | #32 |
 
-Keep a results log with one line per run: model, settings, and the five scorer numbers.
+Keep the results log in `training/RESULTS.md`, one line per run: model, settings, and the five scorer numbers.
 After every run, read `eval_failures.jsonl`; each failure becomes a new training row or a
 sharper tool description.
 
