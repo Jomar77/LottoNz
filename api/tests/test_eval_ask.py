@@ -66,3 +66,33 @@ def test_main_writes_failures_file(tmp_path):
     summary = eval_ask.main(str(tmp_path / "eval.jsonl"), client=ScriptedModel(rows, lie=True), failures_path=str(out))
     assert not summary["passes"]
     assert len(out.read_text().splitlines()) == len(rows)
+
+
+def test_freeform_questions_print_tools_and_answer(tmp_path, capsys):
+    """#28: hand-written questions are shown with the tools used, for reading by hand."""
+
+    class OneTool:
+        def __init__(self):
+            self.chat = NS(completions=NS(create=self._create))
+
+        def _create(self, messages, **_):
+            if messages[-1]["role"] == "tool":
+                return NS(choices=[NS(message=NS(content="It came up 99 times.", tool_calls=None))])
+            call = NS(id="c1", function=NS(name="number_stats", arguments=json.dumps({"number": 13})))
+            msg = NS(content="", tool_calls=[call])
+            msg.model_dump = lambda exclude_none=True: {"role": "assistant", "content": ""}
+            return NS(choices=[NS(message=msg)])
+
+    qs = tmp_path / "q.txt"
+    qs.write_text("# a comment\nis 13 unlucky?\n\n", encoding="utf-8")
+    answers = eval_ask.freeform(str(qs), OneTool())
+    out = capsys.readouterr().out
+    assert len(answers) == 1
+    assert "is 13 unlucky?" in out and "number_stats" in out and "It came up 99 times." in out
+
+
+def test_the_freeform_file_has_20_questions():
+    from pathlib import Path
+
+    lines = Path(__file__).resolve().parents[2].joinpath("eval", "freeform.txt").read_text(encoding="utf-8")
+    assert len([l for l in lines.splitlines() if l.strip() and not l.startswith("#")]) == 20
