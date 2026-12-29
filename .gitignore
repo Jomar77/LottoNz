@@ -145,7 +145,8 @@ SESSION_NOTES.md
 
 # Keep CLAUDE.md, PLAN.md, .claudeignore, and .claude/commands/ tracked.
 # Those are shared project config and SHOULD be committed.
-eval/
+eval/*
+!eval/freeform.txt
 eval_failures.jsonl
 
 # Playwright

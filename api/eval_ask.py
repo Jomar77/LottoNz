@@ -1,6 +1,7 @@
 """Score the assistant on eval.jsonl.
 
 Usage: python -m api.eval_ask eval/eval.jsonl   (server from LLM_URL / LLM_MODEL)
+       python -m api.eval_ask eval/freeform.txt  (prints answers to read by hand)
 
 Bars to ship: tool choice >= 95%, arguments >= 90%, faithful numbers >= 98%,
 refusals 100%, median latency under 20 s on the ProDesk. Failures are written
@@ -91,6 +92,20 @@ def evaluate(rows: list[dict], client) -> tuple[dict, list[dict]]:
     return summary, failures
 
 
+def freeform(path: str, client) -> list[str]:
+    """Ask each line of a text file (# for comments) and print the tools used and the answer."""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    answers = []
+    for q in (l.strip() for l in lines):
+        if not q or q.startswith("#"):
+            continue
+        calls, _, answer, secs = run(q, client)
+        tools = ", ".join(f"{name}({json.dumps(args)})" for name, args in calls) or "no tool"
+        print(f"Q: {q}\n   tools: {tools}   {secs:.1f}s\n   A: {answer}\n")
+        answers.append(answer)
+    return answers
+
+
 def main(path: str, client=None, failures_path: str = "eval_failures.jsonl") -> dict:
     rows = [json.loads(line) for line in open(path, encoding="utf-8")]
     summary, failures = evaluate(rows, client or get_client())
@@ -107,4 +122,7 @@ def main(path: str, client=None, failures_path: str = "eval_failures.jsonl") -> 
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1].endswith(".txt"):
+        freeform(sys.argv[1], get_client())
+    else:
+        main(sys.argv[1])
