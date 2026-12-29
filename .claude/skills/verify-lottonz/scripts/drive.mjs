@@ -1,0 +1,178 @@
+// Drives the LottoNz page the way a visitor does and writes proof to $OUT/<feature>/.
+// Run through drive.sh, which sets WEB_URL, API_URL, OUT and PW_FROM.
+// Usage (via drive.sh): drive.sh <feature> [<feature> ...]
+//   features: latest-result bell-curve strategies strategies-offline manual-check
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const require = createRequire(process.env.PW_FROM || import.meta.url);
+const { chromium } = require('playwright');
+const { WEB_URL, API_URL, OUT } = process.env;
+const TIMEOUT = 15_000;
+
+function check(cond, msg) {
+  if (!cond) throw new Error(`check failed: ${msg}`);
+}
+
+async function visible(locator, what) {
+  await locator.first().waitFor({ state: 'visible', timeout: TIMEOUT }).catch(() => {
+    throw new Error(`not visible: ${what}`);
+  });
+}
+
+// Desktop (>=1024px) ticket rows: numbers then the powerball, as text.
+// ponytail: CSS hook, the rows have no ARIA name or data attribute; add data-testid if this breaks.
+async function desktopTickets(page) {
+  const rows = page.locator('div.hidden.lg\\:block > div.rounded-xl');
+  const out = [];
+  for (const text of await rows.allInnerTexts()) {
+    const nums = text.split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
+    out.push({ index: nums[0], main: nums.slice(1, 7), powerball: nums[7], text });
+  }
+  return out;
+}
+
+function validTicket(t) {
+  return t.main.length === 6 && new Set(t.main).size === 6 &&
+    t.main.every(n => n >= 1 && n <= 40) && t.powerball >= 1 && t.powerball <= 10;
+}
+
+const features = {
+  async 'latest-result'(page, log) {
+    const draws = await (await page.request.get(`${WEB_URL}/results.json`)).json();
+    const latest = draws[0];
+    log('results.json', `${draws.length} draws, newest ${latest.date} ${latest.numbers.join(' ')} PB ${latest.powerball}`);
+    const card = page.getByRole('heading', { name: 'Latest Result' }).locator('xpath=../..');
+    const text = await card.innerText();
+    log('Latest Result card', text.replace(/\s+/g, ' '));
+    check(text.includes(latest.date), `card shows newest date ${latest.date}`);
+    const shown = text.split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
+    for (const n of [...latest.numbers, latest.powerball]) check(shown.includes(n), `card shows ${n}`);
+    check(text.includes(`Based on ${draws.length} historical draws`), `card counts ${draws.length} draws`);
+  },
+
+  async 'bell-curve'(page, log) {
+    await page.getByRole('button', { name: 'More tickets' }).click();
+    await page.getByRole('button', { name: 'More tickets' }).click();
+    const count = await page.getByRole('textbox', { name: 'Number of tickets' }).inputValue();
+    log('click More tickets x2', `Number of tickets = ${count}`);
+    check(count === '3', 'ticket count is 3');
+    await page.getByRole('button', { name: 'Generate 3 Tickets' }).click();
+    await visible(page.getByText('3 Tickets', { exact: true }), '3 Tickets label');
+    const tickets = await desktopTickets(page);
+    log('Generate 3 Tickets', JSON.stringify(tickets.map(t => [t.main, t.powerball])));
+    check(tickets.length === 3, '3 ticket rows');
+    for (const t of tickets) check(validTicket(t), `ticket ${t.text} is 6 unique 1-40 + PB 1-10`);
+  },
+
+  async strategies(page, log, net) {
+    await page.getByRole('button', { name: 'Strategies', exact: true }).click();
+    await page.getByRole('button', { name: /Sleeping Giants/ }).click();
+    await visible(page.getByText('2 strategies selected'), '2 strategies selected');
+    log('Strategies tab, add Sleeping Giants', '2 strategies selected');
+    const respP = page.waitForResponse(r => r.url().startsWith(`${API_URL}/predict/strategies/weighted`), { timeout: TIMEOUT });
+    await page.getByRole('button', { name: 'Generate 2 Tickets' }).click();
+    const resp = await respP;
+    const doc = await resp.json();
+    const url = new URL(resp.url());
+    log('Generate 2 Tickets -> API', `${resp.status()} ${url.pathname}${url.search}`);
+    check(resp.status() === 200, 'API answered 200');
+    check(url.searchParams.get('strategies') === 'burst_volatility,mean_reversion', 'sent the 2 selected strategies');
+    await visible(page.getByText('2 Tickets', { exact: true }), '2 Tickets label');
+    const tickets = await desktopTickets(page);
+    log('tickets on page', JSON.stringify(tickets.map(t => [t.main, t.powerball])));
+    log('sets from API', JSON.stringify(doc.sets.map(s => [s.strategy, s.main_numbers, s.powerball])));
+    check(tickets.length === 2, '2 ticket rows');
+    doc.sets.forEach((s, i) => {
+      check(JSON.stringify(tickets[i].main) === JSON.stringify(s.main_numbers) && tickets[i].powerball === s.powerball,
+        `ticket ${i + 1} matches API set ${s.strategy}`);
+    });
+    for (const label of ['burst volatility', 'mean reversion']) await visible(page.getByText(label, { exact: true }), label);
+    check(await page.getByText(/offline mode/i).count() === 0, 'no offline notice');
+    net.push({ url: resp.url(), status: resp.status(), body: doc });
+  },
+
+  // The API is a separate service; failing its requests at the network edge is the
+  // same thing a visitor sees when lottonz-api is down.
+  async 'strategies-offline'(page, log) {
+    await page.route(`${API_URL}/predict/**`, r => r.abort('connectionrefused'));
+    await page.getByRole('button', { name: 'Strategies', exact: true }).click();
+    await page.getByRole('button', { name: 'Generate', exact: true }).click();
+    await visible(page.getByText('Offline mode: showing locally generated numbers.'), 'offline notice');
+    await visible(page.getByText('Your Lucky Numbers'), 'Your Lucky Numbers');
+    const tickets = await desktopTickets(page);
+    log('API refused, Generate', `offline notice shown, ${JSON.stringify(tickets.map(t => [t.main, t.powerball]))}`);
+    check(tickets.length === 1 && validTicket(tickets[0]), 'one valid local ticket');
+  },
+
+  async 'manual-check'(page, log) {
+    const draws = await (await page.request.get(`${WEB_URL}/results.json`)).json();
+    const seen = new Set(draws.map(d => [...d.numbers].sort((a, b) => a - b).join(',')));
+    let fresh = null;   // a combination that has never been drawn
+    for (let a = 1; !fresh; a++) { const c = [a, a + 1, a + 2, a + 3, a + 4, a + 5]; if (!seen.has(c.join(','))) fresh = c; }
+    const latest = draws[0];
+    const cases = [
+      [latest.numbers.join(', '), `Exact duplicate found in the dataset on ${latest.date}.`],
+      [fresh.join(' '), 'No exact duplicate found in the historical dataset.'],
+      ['3 7 12', 'Enter exactly 6 numbers separated by commas or spaces.'],
+      ['5 5 12 18 24 31', 'Your selection has duplicate numbers. Please enter 6 unique numbers.'],
+      ['3 7 12 18 24 41', 'Numbers must be between 1 and 40.'],
+    ];
+    const box = page.getByRole('textbox', { name: 'Six numbers to check' });
+    for (const [input, want] of cases) {
+      await box.fill(input);
+      await page.getByRole('button', { name: 'Check Against Dataset' }).click();
+      await visible(page.getByText(want, { exact: true }), want);
+      log(`check "${input}"`, want);
+    }
+  },
+};
+
+async function open(page) {
+  await page.goto(WEB_URL);
+  await visible(page.getByRole('heading', { name: 'Latest Result' }), 'Latest Result heading');
+  const accept = page.getByRole('button', { name: 'Accept & Close' });
+  if (await accept.isVisible()) await accept.click();   // the cookie notice, as a visitor dismisses it
+}
+
+const names = process.argv.slice(2);
+if (!names.length || names.some(n => !features[n])) {
+  console.error(`usage: drive.sh <feature>...  features: ${Object.keys(features).join(' ')}`);
+  process.exit(2);
+}
+
+const browser = await chromium.launch();
+let failed = 0;
+for (const name of names) {
+  const dir = `${OUT}/${name}`;
+  mkdirSync(dir, { recursive: true });
+  const steps = [];
+  const log = (action, observed) => { steps.push({ action, observed }); console.log(`[${name}] ${action} -> ${observed}`); };
+  const consoleErrors = [], net = [];
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  page.on('console', m => m.type() === 'error' && consoleErrors.push(m.text()));
+  page.on('requestfailed', r => consoleErrors.push(`requestfailed ${r.url()} ${r.failure()?.errorText}`));
+  let error = null;
+  try {
+    await open(page);
+    await page.screenshot({ path: `${dir}/before-1280.png`, fullPage: true });
+    await features[name](page, log, net);
+  } catch (e) {
+    error = String(e?.message || e);
+    console.error(`[${name}] FAIL ${error}`);
+    failed++;
+  }
+  await page.screenshot({ path: `${dir}/after-1280.png`, fullPage: true }).catch(() => {});
+  writeFileSync(`${dir}/after.aria.txt`, await page.locator('body').ariaSnapshot().catch(e => String(e)));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: `${dir}/after-390.png`, fullPage: true }).catch(() => {});
+  writeFileSync(`${dir}/result.json`, JSON.stringify({
+    feature: name, pass: !error, error, web: WEB_URL, api: API_URL, at: new Date().toISOString(),
+    steps, api_responses: net, console_errors: consoleErrors,
+  }, null, 2));
+  console.log(`[${name}] ${error ? "FAIL" : "PASS"}  evidence: ${process.env.OUT_HOST || OUT}/${name}`);
+  await ctx.close();
+}
+await browser.close();
+process.exit(failed ? 1 : 0);
