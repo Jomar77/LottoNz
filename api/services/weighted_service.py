@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 from api.config import MAX_REJECTION_ATTEMPTS
-from api.constraints import check_consecutive, check_lean, check_spread, classify_lean
+from api.constraints import classify_lean, constraints_met
 from api.deps import get_data
 from api.schemas import LeanType, SpreadType, Ticket, WeightedResponse
 
@@ -43,18 +43,18 @@ def generate_weighted(
     tickets: list[Ticket] = []
     for _ in range(count):
         best: tuple[list[int], int] | None = None
-        satisfied = False
+        best_met = -1
 
-        for attempt in range(MAX_REJECTION_ATTEMPTS):
+        for _ in range(MAX_REJECTION_ATTEMPTS):
             numbers, powerball = decay_draw(lam_main, lam_pb, rng)
             if not is_historically_unique(numbers, hist):
                 continue
-            if check_lean(numbers, lean) and check_spread(numbers, spread) and check_consecutive(numbers, consecutive):
-                best = (numbers, powerball)
-                satisfied = True
+            met = constraints_met(numbers, lean, spread, consecutive)
+            if met > best_met:   # keep the closest set seen, not the first
+                best, best_met = (numbers, powerball), met
+            if met == 3:
                 break
-            if best is None:
-                best = (numbers, powerball)
+        satisfied = best_met == 3
 
         assert best is not None
         nums, pb = best

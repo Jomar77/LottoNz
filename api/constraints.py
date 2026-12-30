@@ -41,3 +41,8 @@ def check_consecutive(numbers: list[int], want_consecutive: bool) -> bool:
     s = sorted(numbers)
     has = any(s[i + 1] - s[i] == 1 for i in range(len(s) - 1))
     return has if want_consecutive else not has
+
+
+def constraints_met(numbers: list[int], lean: LeanType, spread: SpreadType, want_consecutive: bool) -> int:
+    """How many of the three rules a set meets (0-3), to keep the closest set when none meets all."""
+    return check_lean(numbers, lean) + check_spread(numbers, spread) + check_consecutive(numbers, want_consecutive)

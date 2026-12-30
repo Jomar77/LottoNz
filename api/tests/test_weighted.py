@@ -107,3 +107,24 @@ def test_weighted_metadata_present(client):
     body = r.json()
     assert "metadata" in body
     assert body["metadata"]["total_draws_analyzed"] > 0
+
+
+def test_unmet_constraints_return_the_closest_draw_not_the_first(monkeypatch):
+    """When no draw meets every rule, keep the draw that meets the most, not the first one seen."""
+    import api.main  # noqa: F401  (puts src/ on the import path)
+    import src.core.decay_generator as dg
+    from api.schemas import LeanType, SpreadType
+    from api.services import weighted_service
+
+    first = [21, 25, 30, 33, 36, 39]      # right-leaning, spread 18: meets neither lean=left nor spread=wide
+    closer = [1, 3, 6, 9, 12, 38]         # left-leaning, spread 37, no consecutive pair: meets lean and spread
+    draws = iter([(first, 1), (closer, 2)] + [(first, 1)] * 500)
+    monkeypatch.setattr(dg, "decay_draw", lambda *a, **k: next(draws))
+    monkeypatch.setattr(dg, "is_historically_unique", lambda *a, **k: True)
+    monkeypatch.setattr(weighted_service, "MAX_REJECTION_ATTEMPTS", 3)
+
+    # Ask for a consecutive pair too, which neither draw has, so no draw meets all three.
+    resp = weighted_service.generate_weighted(1, LeanType.left, SpreadType.wide, True, "classic", seed=1)
+    ticket = resp.tickets[0]
+    assert ticket.main_numbers == closer
+    assert ticket.constraint_satisfied is False
