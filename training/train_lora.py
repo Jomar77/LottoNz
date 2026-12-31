@@ -102,6 +102,8 @@ def main() -> None:
     # Learn only from the assistant's turns, not from the question or the tool output.
     # Earlier turns in the history have no think block, so they are context, not targets.
     trainer = train_on_responses_only(trainer, instruction_part="<|im_start|>user\n", response_part=RESPONSE_PART)
+    row = trainer.train_dataset[0]   # should print only the trained replies, e.g. <tool_call>...</tool_call><|im_end|>
+    print("trained text:", tokenizer.decode([t for t, l in zip(row["input_ids"], row["labels"]) if l != -100]))
     trainer.train()
 
     model.save_pretrained(f"{args.out}-lora")
