@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { AskBox } from './AskBox';
@@ -77,14 +77,14 @@ describe('AskBox', () => {
     const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
     render(<AskBox ask={ask} />);
     await askAbout('first question');
-    resolve({ ok: true, answer: 'one', cached: true, data: null });
-    await screen.findByText('one');
+    await act(async () => resolve({ ok: true, answer: 'one', cached: true, data: null }));   // act also runs the scroll effect
+    expect(screen.getByText('one')).toBeInTheDocument();
     expect(scroll).toHaveBeenCalledTimes(1);
 
     await askAbout('second question');
     await userEvent.type(screen.getByLabelText(/your question/i), ' and then');
-    resolve({ ok: true, answer: 'two', cached: true, data: null });
-    await screen.findByText('two');
+    await act(async () => resolve({ ok: true, answer: 'two', cached: true, data: null }));   // act also runs the scroll effect
+    expect(screen.getByText('two')).toBeInTheDocument();
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
