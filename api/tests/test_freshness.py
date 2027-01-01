@@ -15,14 +15,14 @@ def test_fresh_on_draw_day():
 
 
 def test_not_stale_at_exactly_the_limit():
-    f = data_freshness(DRAWS, today=date(2026, 7, 1))
-    assert f["data_age_days"] == STALE_AFTER_DAYS == 4
+    f = data_freshness(DRAWS, today=date(2026, 8, 6))
+    assert f["data_age_days"] == STALE_AFTER_DAYS == 40
     assert f["stale"] is False
 
 
 def test_stale_one_day_past_the_limit():
-    f = data_freshness(DRAWS, today=date(2026, 7, 2))
-    assert f["data_age_days"] == 5
+    f = data_freshness(DRAWS, today=date(2026, 8, 7))
+    assert f["data_age_days"] == 41
     assert f["stale"] is True
 
 

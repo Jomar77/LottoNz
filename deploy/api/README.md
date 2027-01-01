@@ -123,15 +123,16 @@ On the box it needs, in a clone of this repo:
   clone. Without it, set `ENABLE_AUTO_COMMIT=false` and copy `results.json`
   into the API's mounted data folder instead.
 
-Then add a cron entry. Draws are Wednesday and Saturday evening, so this runs
-the next morning (the box's local time):
+Then add a cron entry. MyLotto updates the spreadsheet once a month, in the
+first week, so this checks every morning and only commits when it changed
+(the box's local time):
 
 ```sh
 crontab -e
-# 7am Thursday and Sunday
-0 7 * * 4,0  cd /path/to/LottoNz/research && ./.venv/bin/python src/scrapers/mylotto_scraper.py >> ~/lottonz-scraper.log 2>&1
+# 7am every day; pull first so the push isn't rejected after other merges
+0 7 * * *  cd /path/to/LottoNz && git pull -q --rebase && cd research && ./.venv/bin/python src/scrapers/mylotto_scraper.py >> ~/lottonz-scraper.log 2>&1
 ```
 
 The scraper has only run on Windows so far, so watch the log after the first
-run. After two runs in a row, `/health` shows the new `draws_loaded` count and a
-recent newest draw.
+run. After MyLotto's next monthly upload, `/health` shows the new `draws_loaded`
+count and a newest draw under 40 days old, so `stale` is false.
