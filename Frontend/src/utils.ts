@@ -340,6 +340,10 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 // `now` is injectable (defaults to the real current time) so callers get stable,
 // reproducible results in tests — mirrors the `reference_date`/`generated_at`
 // injection convention used in research/src/core/prediction_engine.py.
+/** An ISO draw date the way people here write it: 2 Dec 2026. */
+export const nzDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+
 export function getDataFreshness(latestDateIso: string, now: Date = new Date()): DataFreshness {
   const latest = new Date(latestDateIso);
   if (Number.isNaN(latest.getTime())) return 'stale';

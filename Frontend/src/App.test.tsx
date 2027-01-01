@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/re
 import '@testing-library/jest-dom/vitest';
 import App from './App';
 import { fetchLotteryData, fetchStrategiesWeighted } from './dataService';
+import { nzDate } from './utils';
 import type { LotteryResult, PredictionsWeightedDocument } from './types';
 
 vi.mock('./dataService', () => ({
@@ -155,7 +156,7 @@ describe('data freshness note (B2 wiring)', () => {
   it('shows the latest draw date next to the historical-draws count', async () => {
     render(<App />);
     await screen.findByText('Latest Result');
-    expect(screen.getByText(new RegExp(`Data updated: ${DRAWS[0].date}`, 'i'))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`Data updated: ${nzDate(DRAWS[0].date)}`, 'i'))).toBeInTheDocument();
   });
 });
 
