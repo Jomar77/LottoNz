@@ -1,4 +1,4 @@
-import { useRef, useState, FormEvent } from 'react';
+import { useEffect, useRef, useState, FormEvent } from 'react';
 import { Loader2, HelpCircle } from 'lucide-react';
 import { askQuestion, AskData, AskResult } from '../dataService';
 import { AskAnswerData } from './AskAnswerData';
@@ -28,6 +28,11 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
   const unavailableInARow = useRef(0);
   const [hidden, setHidden] = useState(false);
 
+  const newest = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (turns.length) newest.current?.scrollIntoView?.({ block: 'nearest' });   // older answers can push it off screen
+  }, [turns]);
+
   if (hidden) return null;
 
   const run = async (raw: string) => {
@@ -44,7 +49,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
       unavailableInARow.current = 0;
       // ponytail: each question goes to the model on its own (trained single-turn); this is a transcript, not memory
       setTurns(t => [...t, { q, answer: result.answer, data: result.data }].slice(-10));
-      setQuestion('');
+      setQuestion(cur => (cur.trim() === q ? '' : cur));   // keep a next question typed while waiting
       return;
     }
     if (result.kind === 'unavailable') {
@@ -109,10 +114,12 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
           <Loader2 className="w-4 h-4 animate-spin" /> Looking it up… this takes about 10 seconds.
         </p>
       )}
+      {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+      <div aria-live="polite">
       {turns.length > 0 && (
         <ol aria-label="Questions and answers" className="mt-4 flex flex-col gap-4">
           {turns.map((t, i) => (
-            <li key={i} className="flex flex-col gap-2">
+            <li key={i} ref={i === turns.length - 1 ? newest : undefined} className="flex flex-col gap-2">
               <p className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-base text-white px-4 py-2 text-sm">{t.q}</p>
               <div className="self-start max-w-full sm:max-w-[85%]">
                 <p className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-2 text-base">{t.answer}</p>
@@ -122,7 +129,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
           ))}
         </ol>
       )}
-      {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+      </div>
       <p className="mt-4 text-xs text-gray-500">
         Answers come from past draws of the main numbers 1 to 40 (not the Powerball yet), up to 20 new questions a day.
         Every draw is random, so nothing here predicts the next one.
