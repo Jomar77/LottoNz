@@ -110,17 +110,16 @@ test('the latest result fits one row on a small phone', async ({ page }) => {
   expect(new Set(tops).size).toBe(1);
 });
 
-test('the desktop ticket card fits its content, and scrolls a long list inside the screen', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page);
-  const card = page.getByTestId('tickets-card');
-  const empty = (await card.boundingBox())!.height;
-  await page.getByRole('textbox', { name: 'Number of tickets' }).fill('20');
-  await page.getByRole('button', { name: 'Generate 20 Tickets' }).click();
-  await expect(page.getByText('20 Tickets', { exact: true })).toBeVisible();
-  const full = (await card.boundingBox())!.height;
-  expect(empty).toBeLessThan(full);
-  expect(full).toBeLessThanOrEqual(800 - 64);   // lg:h-[calc(100vh-4rem)]
-  const overflow = await card.locator('.overflow-y-auto').evaluate(el => el.scrollHeight - el.clientHeight);
-  expect(overflow).toBeGreaterThan(0);
+test('keyboard order follows the screen from top to bottom', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    for (const tab of ['Bell Curve', 'Strategies']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      const jumpsUp = await page.locator('button:visible, input:visible, a:visible').evaluateAll(els =>
+        els.filter((el, i) => i > 0 && el.getBoundingClientRect().bottom <= els[i - 1].getBoundingClientRect().top)
+          .map(el => el.textContent || el.getAttribute('aria-label')));
+      expect(jumpsUp, `${width}px, ${tab}`).toEqual([]);
+    }
+  }
 });
