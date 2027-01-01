@@ -8,5 +8,6 @@ it('says that questions and Strategies tickets go to the server, and that reques
   const { container } = render(<PrivacyModal onClose={() => {}} />);
   expect(screen.getByText(/when you ask a question, it goes to our own server/i)).toBeInTheDocument();
   expect(screen.getByText(/logs each request with its IP address/i)).toBeInTheDocument();
+  expect(screen.getByText(/strategies tickets also come from our server/i)).toBeInTheDocument();
   expect(container).not.toHaveTextContent(/no personal data|runs entirely in your browser/i);
 });

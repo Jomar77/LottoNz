@@ -26,7 +26,7 @@ export function PrivacyModal({ onClose }: PrivacyModalProps) {
           <section>
             <h3 className="font-semibold text-gray-900 mb-1">What we collect</h3>
             <p className="text-gray-600 leading-relaxed">
-              We need no accounts and run no analytics. The only data about you is the request log described under “Questions and tickets”.
+              We need no accounts and run no analytics. What we do handle is described under “Questions and tickets”.
             </p>
           </section>
 
@@ -40,31 +40,31 @@ export function PrivacyModal({ onClose }: PrivacyModalProps) {
           <section>
             <h3 className="font-semibold text-gray-900 mb-1">Questions and tickets</h3>
             <p className="text-gray-600 leading-relaxed">
-              When you ask a question, it goes to our own server and our own model answers it. It is not sent to an outside AI company. We keep each answer for up to 7 days so a repeated question is quick. Strategies tickets also come from our server. Bell Curve tickets are made in your browser.
+              When you ask a question, it goes to our own server and our own model answers it. It is not sent to an outside AI company. We keep each answer for up to 7 days so a repeated question is quick. Strategies tickets also come from our server, or from your browser if the server can't be reached. Bell Curve tickets are made in your browser.
             </p>
             <p className="text-gray-600 leading-relaxed mt-2">
-              Like most web servers, ours logs each request with its IP address, and for a question the log includes its words. We also use your IP address for about a day to count your questions against the daily limit. Please leave personal details out of your questions.
+              Like most web servers, ours logs each request with its IP address, and for a question the log includes its words. We have not set a fixed deletion date for the log. We also use your IP address for about a day to count your questions against the daily limit. Please leave personal details out of your questions.
             </p>
           </section>
 
           <section>
             <h3 className="font-semibold text-gray-900 mb-1">Third-party services</h3>
             <p className="text-gray-600 leading-relaxed">
-              We use no Google Analytics, no ad networks, and no tracking pixels. Vercel hosts this page and Cloudflare carries requests to our server, so both handle your requests on the way.
+              We use no Google Analytics, no ad networks, and no tracking pixels. Vercel hosts this page and Cloudflare carries requests to our server and may briefly keep a copy of an answer, so both handle your requests on the way.
             </p>
           </section>
 
           <section>
             <h3 className="font-semibold text-gray-900 mb-1">Lottery data</h3>
             <p className="text-gray-600 leading-relaxed">
-              Historical NZ Lotto draw results are loaded from our own server as public data. No personal information is sent with these requests.
+              Historical NZ Lotto draw results are public data, loaded from the same host as this page.
             </p>
           </section>
 
           <section>
             <h3 className="font-semibold text-gray-900 mb-1">Your rights (GDPR)</h3>
             <p className="text-gray-600 leading-relaxed">
-              Under GDPR you have the right to access, rectify, and erase any personal data we hold, which here means the request log above. To ask, contact:{' '}
+              Under GDPR you have the right to access, rectify, and erase any personal data we hold, such as the request log and the daily question count above. To ask, contact:{' '}
               <a href="mailto:jom.nacorda@gmail.com" className="text-highlight-blue underline underline-offset-2">
                 jom.nacorda@gmail.com
               </a>
