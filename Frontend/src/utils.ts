@@ -346,3 +346,7 @@ export function getDataFreshness(latestDateIso: string, now: Date = new Date()):
   const diffDays = (now.getTime() - latest.getTime()) / MS_PER_DAY;
   return diffDays > STALE_AFTER_DAYS ? 'stale' : 'fresh';
 }
+
+/** An ISO draw date the way people here write it: 2 Dec 2026. */
+export const nzDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });

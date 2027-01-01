@@ -34,8 +34,11 @@ async function desktopTickets(page) {
 
 function validTicket(t) {
   return t.main.length === 6 && new Set(t.main).size === 6 &&
-    t.main.every(n => n >= 1 && n <= 40) && t.powerball >= 1 && t.powerball <= 10;
+    t.main.every(n => n >= 1 && n <= 40) && t.powerball >= 1 && t.powerball <= 14;
 }
+
+// Same format as nzDate() in Frontend/src/utils.ts.
+const nzDate = iso => new Date(`${iso}T00:00:00`).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const features = {
   async 'latest-result'(page, log) {
@@ -45,8 +48,8 @@ const features = {
     const card = page.getByRole('heading', { name: 'Latest Result' }).locator('xpath=../..');
     const text = await card.innerText();
     log('Latest Result card', text.replace(/\s+/g, ' '));
-    check(text.includes(latest.date), `card shows newest date ${latest.date}`);
-    const shown = text.split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
+    check(text.includes(nzDate(latest.date)), `card shows newest date ${nzDate(latest.date)}`);
+    const shown = text.replaceAll(nzDate(latest.date), '').split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
     for (const n of [...latest.numbers, latest.powerball]) check(shown.includes(n), `card shows ${n}`);
     check(text.includes(`Based on ${draws.length} historical draws`), `card counts ${draws.length} draws`);
   },
@@ -62,7 +65,7 @@ const features = {
     const tickets = await desktopTickets(page);
     log('Generate 3 Tickets', JSON.stringify(tickets.map(t => [t.main, t.powerball])));
     check(tickets.length === 3, '3 ticket rows');
-    for (const t of tickets) check(validTicket(t), `ticket ${t.text} is 6 unique 1-40 + PB 1-10`);
+    for (const t of tickets) check(validTicket(t), `ticket ${t.text} is 6 unique 1-40 + PB 1-14`);
   },
 
   async strategies(page, log, net) {
@@ -112,9 +115,9 @@ const features = {
     for (let a = 1; !fresh; a++) { const c = [a, a + 1, a + 2, a + 3, a + 4, a + 5]; if (!seen.has(c.join(','))) fresh = c; }
     const latest = draws[0];
     const cases = [
-      [latest.numbers.join(', '), `Exact duplicate found in the dataset on ${latest.date}.`],
+      [latest.numbers.join(', '), `Exact duplicate found in the dataset on ${nzDate(latest.date)}.`],
       [fresh.join(' '), 'No exact duplicate found in the historical dataset.'],
-      ['3 7 12', 'Enter exactly 6 numbers separated by commas or spaces.'],
+      ['3 7 12', 'Enter exactly 6 whole numbers separated by commas or spaces.'],
       ['5 5 12 18 24 31', 'Your selection has duplicate numbers. Please enter 6 unique numbers.'],
       ['3 7 12 18 24 41', 'Numbers must be between 1 and 40.'],
     ];

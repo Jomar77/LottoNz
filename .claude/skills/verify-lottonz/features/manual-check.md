@@ -6,7 +6,7 @@ Under the engine panel, `Check Your Own Numbers` lets a visitor type six numbers
 
 - `check-hit` a drawn combination returns `Exact duplicate found in the dataset on <date>.`
 - `check-miss` a never-drawn combination returns `No exact duplicate found in the historical dataset.`
-- `check-count` fewer or more than 6 numbers returns `Enter exactly 6 numbers separated by commas or spaces.`
+- `check-count` anything but 6 whole numbers returns `Enter exactly 6 whole numbers separated by commas or spaces.`
 - `check-dupes` a repeated number returns `Your selection has duplicate numbers. Please enter 6 unique numbers.`
 - `check-range` a number outside 1-40 returns `Numbers must be between 1 and 40.`
 

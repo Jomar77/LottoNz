@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useState, FormEvent } from 'react';
 import { Search } from 'lucide-react';
 import type { LotteryResult } from '../types';
-import { findHistoricalMatch } from '../utils';
+import { nzDate, findHistoricalMatch } from '../utils';
 
 export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading: boolean }) {
   const [manualNumbers, setManualNumbers] = useState('');
   const [manualCheckMessage, setManualCheckMessage] = useState<string | null>(null);
 
-  const handleManualCheck = () => {
+  const handleManualCheck = (e: FormEvent) => {
+    e.preventDefault();
     if (data.length === 0) {
       setManualCheckMessage('Historical data is still loading.');
       return;
@@ -17,11 +18,10 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
       .trim()
       .split(/[\s,]+/)
       .filter(value => value !== '')
-      .map(value => Number(value))
-      .filter(value => !Number.isNaN(value) && value !== 0);
+      .map(value => (/^\d+$/.test(value) ? Number(value) : NaN));
 
-    if (parsedNumbers.length !== 6) {
-      setManualCheckMessage('Enter exactly 6 numbers separated by commas or spaces.');
+    if (parsedNumbers.length !== 6 || parsedNumbers.some(Number.isNaN)) {
+      setManualCheckMessage('Enter exactly 6 whole numbers separated by commas or spaces.');
       return;
     }
     if (new Set(parsedNumbers).size !== 6) {
@@ -35,7 +35,7 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
     }
     const match = findHistoricalMatch(parsedNumbers, data);
     if (match) {
-      setManualCheckMessage(`Exact duplicate found in the dataset on ${match.date}.`);
+      setManualCheckMessage(`Exact duplicate found in the dataset on ${nzDate(match.date)}.`);
       return;
     }
     setManualCheckMessage('No exact duplicate found in the historical dataset.');
@@ -51,7 +51,7 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
         <p className="text-sm text-gray-600 mb-3 leading-relaxed">
           Enter 6 main numbers to check if the exact combination exists in the dataset.
         </p>
-        <div className="flex flex-col gap-2">
+        <form onSubmit={handleManualCheck} className="flex flex-col gap-2">
           <input
             type="text"
             value={manualNumbers}
@@ -61,18 +61,20 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
             className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-800 placeholder:text-gray-500 focus:border-highlight-blue focus:outline-hidden focus:ring-2 focus:ring-highlight-blue/20 text-sm"
           />
           <button
-            onClick={handleManualCheck}
+            type="submit"
             disabled={loading || data.length === 0}
             className="w-full rounded-lg bg-gray-900 px-4 py-2.5 font-semibold text-white text-sm transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Check Against Dataset
           </button>
-        </div>
+        </form>
+        <div role="status">
         {manualCheckMessage && (
           <div className="mt-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
             {manualCheckMessage}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

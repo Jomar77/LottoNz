@@ -5,7 +5,7 @@ The default engine. The visitor picks how many tickets they want (1-20) and the 
 ## Sub-features
 
 - `bell-count` changes the ticket count with `Fewer tickets` / `More tickets` or by typing in `Number of tickets`.
-- `bell-generate` makes that many tickets, each 6 unique numbers 1-40 plus a Powerball 1-10.
+- `bell-generate` makes that many tickets, each 6 unique numbers 1-40 plus a Powerball 1-14.
 - `bell-prefs` Leaning / Spread / Consecutive buttons in the Bell Curve panel change generation (not yet driven).
 - `bell-phone-picker` the `Edit number of tickets` picker on phones (not yet driven).
 
@@ -22,7 +22,7 @@ Preconditions:
 
 - **Raise the count.** Click `More tickets` twice. Run `scripts/drive.sh bell-curve`. `Number of tickets` reads `3`.
 - **Generate.** Click `Generate 3 Tickets`. The label `3 Tickets` appears.
-- **Check tickets.** Three desktop ticket rows, each with 6 unique numbers in 1-40 and a Powerball in 1-10.
+- **Check tickets.** Three desktop ticket rows, each with 6 unique numbers in 1-40 and a Powerball in 1-14.
 - **Proof.** `bell-curve/result.json` lists the tickets; screenshots show them at both widths.
 
 ## Gotchas
