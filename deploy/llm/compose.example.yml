@@ -1,38 +1,41 @@
-# Merge into the lottonz stack's docker-compose.yml on the server.
-# The model container has no internet route and is reachable only from lottonz-api.
+# The lottonz stack on the ProDesk (~/stacks/lottonz) with the model added. See README.md.
+# Settings live in the stack's .env (LLM_URL, LLM_MODEL, LLM_API_KEY, LLM_MODEL_VERSION, ASK_*).
+# The model shares the edge network, has no published port and no tunnel hostname, and answers only
+# requests that carry LLM_API_KEY.
 
 services:
   lottonz-api:
-    # existing service: add the network and env, keep everything else
-    networks: [edge, data-lottonz]
-    environment:
-      LLM_URL: http://lottonz-llm:8081/v1
-      LLM_MODEL: lottonz
-      LLM_MODEL_VERSION: qwen3-1.7b-v1   # bump on every new GGUF: retires cached answers
-      ASK_ENABLED: "false"               # switch to "true" once the checks in README.md pass
-      ASK_PER_IP_DAILY: "20"
-      ASK_GLOBAL_DAILY: "1500"
-      ASK_WARM_HOURS: "1-6"              # container local time; set TZ if it isn't NZ
+    image: ghcr.io/jomar77/lottonz-api:latest
+    container_name: lottonz-api
+    restart: unless-stopped
+    env_file: .env
+    networks: [edge]
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    mem_limit: 512m
+    pids_limit: 256
 
   lottonz-llm:
-    image: ghcr.io/ggml-org/llama.cpp:server-b13849   # pinned build (checked 1 Jan 2027); never :latest on an unattended box
+    image: ghcr.io/ggml-org/llama.cpp:server-b13849   # pinned build (checked 1 Jan 2027); never :latest
+    container_name: lottonz-llm
+    restart: unless-stopped
     command: >
       -m /models/lottonz-q4_k_m.gguf --alias lottonz
       --host 0.0.0.0 --port 8081
       -c 4096 -np 1 -t 3 --jinja --no-webui --cache-reuse 256
-    volumes: ["./models:/models:ro"]
-    networks: [data-lottonz]
+    environment:
+      LLAMA_API_KEY: ${LLM_API_KEY}
+    volumes: [ "./models:/models:ro" ]
+    networks: [edge]
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
     mem_limit: 3g
     cpus: 3
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    restart: unless-stopped
+    pids_limit: 256
 
 networks:
-  edge:
-    external: true
-  data-lottonz:
-    internal: true
-    # pick a free private subnet that your firewall rules cover, e.g.
-    # ipam: { config: [{ subnet: 172.31.X.0/24 }] }
+  edge: { external: true }
