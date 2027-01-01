@@ -70,3 +70,14 @@ def test_gives_up_after_max_steps():
 
 def test_empty_answer_returns_fallback():
     assert ask_mod.ask("hi", client=FakeClient(_text(None))) == ask_mod.FALLBACK
+
+
+def test_client_sends_the_llm_api_key_from_the_environment(monkeypatch):
+    """The model shares the edge network with other stacks, so llama-server needs a key and the API must send it."""
+    from api.services import ask
+    monkeypatch.setenv("LLM_API_KEY", "k-test")
+    ask.get_client.cache_clear()
+    try:
+        assert ask.get_client().api_key == "k-test"
+    finally:
+        ask.get_client.cache_clear()
