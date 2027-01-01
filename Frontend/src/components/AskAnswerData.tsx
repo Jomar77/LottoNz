@@ -19,11 +19,11 @@ const Big = ({ children }: { children: ReactNode }) => (
 /** How often each main number comes up by chance: 6 of 40 balls a draw, to one decimal like number_stats. */
 const byChance = (draws: number) => Math.round(draws * 60 / 40) / 10;
 
-/** Whether one number's count is what luck normally gives. Landing outside is still luck, about 1 time in 20. */
+/** Whether one number's count is what luck normally gives. Landing outside still happens by luck. */
 function luckNote(times: number, draws: number): string {
   const [low, high] = luckRange(draws);
   if (times >= low && times <= high) return `Within the normal range for luck, ${low} to ${high}`;
-  return `${times < low ? 'Below' : 'Above'} the usual ${low} to ${high}, which luck alone does about 1 time in 20`;
+  return `${times < low ? 'Below' : 'Above'} the usual ${low} to ${high}, which still happens by luck now and then`;
 }
 
 /** The looked-up numbers to lead with, and the small print for under the sentence. Null when there's nothing to draw. */

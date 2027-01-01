@@ -363,7 +363,7 @@ export function luckRange(draws: number): [number, number] {
   let low = -1;
   for (let k = 0; ; k++) {
     if (low < 0 && total >= 0.025) low = k;
-    if (total >= 0.975 || k >= draws) return [low, k];
+    if (total >= 0.975 || !(k < draws)) return [low, k];
     chance *= ((draws - k) / (k + 1)) * (p / (1 - p));
     total += chance;
   }

@@ -135,11 +135,12 @@ describe('AskBox', () => {
   });
 
   it.each([
-    [38, 'Within the normal range for luck, 32 to 55'],
-    [30, 'Below the usual 32 to 55, which luck alone does about 1 time in 20'],
-    [56, 'Above the usual 32 to 55, which luck alone does about 1 time in 20'],
-  ])('says whether %i times in 287 draws is normal luck', (times_drawn, note) => {
-    render(<AskAnswerData answer="It came up." data={{ tool: 'number_stats', result: { number: 7, draws_in_window: 287, times_drawn,
+    [38, 287, 'Within the normal range for luck, 32 to 55'],
+    [30, 287, 'Below the usual 32 to 55, which still happens by luck now and then'],
+    [56, 287, 'Above the usual 32 to 55, which still happens by luck now and then'],
+    [3, 3, 'Above the usual 0 to 2, which still happens by luck now and then'],
+  ])('says whether %i times in %i draws is normal luck', (times_drawn, draws_in_window, note) => {
+    render(<AskAnswerData answer="It came up." data={{ tool: 'number_stats', result: { number: 7, draws_in_window, times_drawn,
       expected_if_random: 43, last_drawn: '2026-12-26', draws_since_last: 1, window: ['2024-01-03', '2026-12-30'] } }} />);
     expect(screen.getByText(note)).toBeInTheDocument();
   });
