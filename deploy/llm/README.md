@@ -23,6 +23,7 @@ differs, change `STACK` below.
 ssh naczfam3@<prodesk>          # its Tailscale name or 100.x address
 STACK=~/stacks/lottonz
 cd "$STACK" && ls               # you should see docker-compose.yml (or compose.yaml)
+# STACK is lost when you log out: run the STACK= line again after reconnecting
 mkdir -p "$STACK/models"
 ```
 
@@ -37,7 +38,7 @@ You need `lottonz-q4_k_m.gguf` and `lottonz-q4_k_m.gguf.sha256` from the **passi
 
 ```bash
 # in the folder that holds both files; on WSL your Downloads folder is /mnt/c/Users/<you>/Downloads
-rsync -P --partial lottonz-q4_k_m.gguf lottonz-q4_k_m.gguf.sha256 naczfam3@<prodesk>:stacks/lottonz/models/
+rsync -P lottonz-q4_k_m.gguf lottonz-q4_k_m.gguf.sha256 naczfam3@<prodesk>:stacks/lottonz/models/
 ```
 
 **Windows PowerShell** (no rsync; `scp` is built into Windows 10 and 11, but it can't resume, so a
@@ -84,7 +85,11 @@ vim docker-compose.yml
 1. Under `services:`, paste the whole `lottonz-llm:` block. In vim: `:set paste`, then `i`, paste, `Esc`.
 2. In the existing `lottonz-api:` service, add `data-lottonz` to its `networks:` list and the
    `LLM_*` and `ASK_*` lines to its `environment:`. Keep `ASK_ENABLED: "false"` for now.
-3. Under the top-level `networks:`, add `data-lottonz:` with `internal: true`.
+   If `lottonz-api` has no `networks:` key yet, it is on `default`: write `networks: [default, data-lottonz]`
+   (or the network cloudflared uses, such as `edge`), or the API drops off the tunnel.
+3. Under the top-level `networks:`, add `data-lottonz:` with `internal: true` and a free subnet
+   (see the `ipam` comment in the example). List the subnets in use first:
+   `docker network inspect $(docker network ls -q) -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}'`
 4. Save and quit: `Esc`, then `:wq`.
 
 The image tag in the example is a pinned llama.cpp build. Keep a fixed tag, never `:latest`.
@@ -113,20 +118,26 @@ The last line should print `b'{"status":"ok"}'`. While the model loads it fails 
 
 ## 5. Check the model is cut off (#34)
 
-The model's network must reach nothing but `lottonz-api`. Each command below must **fail** (time out
-or "could not resolve").
+The model's network must reach nothing but `lottonz-api`: not the internet, the LAN, the tailnet or
+the box itself.
 
 ```bash
 NET=$(docker network ls --format '{{.Name}}' | grep data-lottonz)
+GW=$(docker network inspect "$NET" -f '{{(index .IPAM.Config 0).Gateway}}')
 docker run --rm --network "$NET" curlimages/curl -sS -m 5 https://example.com         # internet
 docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$(ip route | awk '/default/ {print $3; exit}')   # LAN router
-docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://100.97.50.74:3001    # tailnet (Uptime Kuma)
-docker compose port lottonz-api 8080                                                  # must print nothing
+docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$(tailscale ip -4)   # tailnet (this box's 100.x address)
+docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$GW:22               # the box itself
+docker compose port lottonz-api 8080
 ```
 
-**Check:** all three `curl` runs fail, and the last command prints nothing (the rate limiter trusts
-`CF-Connecting-IP`, which is safe only while the API has no published port).
-**Undo:** nothing to undo. If any `curl` gets through, run `docker compose stop lottonz-llm` and stop here.
+**Check:**
+- Each `curl` **passes** when it prints `Could not resolve host`, `Network is unreachable`, `Failed to connect ... after` a timeout, or `timed out`.
+- It **fails** on `Connection refused`, any HTTP reply or an SSH banner: that means the packet got through.
+- `docker compose port` passes when it prints an error or `:0`, and fails when it prints a host and port such as `0.0.0.0:8080`. The rate limiter trusts `CF-Connecting-IP`, which is safe only while the API has no published port.
+- Confirm the host firewall covers the new subnet: `sudo ufw status verbose` or `sudo nft list ruleset | grep -A3 <subnet>`.
+
+**Undo:** nothing to undo. If any check fails, run `docker compose stop lottonz-llm` and stop here.
 
 ## 6. Measure speed and score on the box (#35)
 
@@ -146,18 +157,25 @@ Note `prompt_per_second` and `predicted_per_second`.
 
 Then the full scorer. On the CPU it can take about an hour, so run it inside `tmux` to survive a dropped SSH:
 
+The pull timer recreates the API container when a new image is out, which would kill the run, so pause it first:
+
 ```bash
+sudo systemctl stop lottonz-pull.timer
 tmux new -s eval
 cd ~/stacks/lottonz
 docker compose exec -w /tmp lottonz-api sh -c "python -m api.build_dataset /tmp/eval && python -m api.eval_ask /tmp/eval/eval.jsonl"
 ```
 
-Leave with `Ctrl-b d`, come back with `tmux attach -t eval`.
+Leave with `Ctrl-b d`, come back with `tmux attach -t eval`. When it finishes:
+
+```bash
+sudo systemctl start lottonz-pull.timer
+```
 
 **Check:** the last line says `PASS` and `latency p50` is under 20 s. That latency line is the bar
-that counts. Record the numbers in `training/RESULTS.md`. If it says `Read-only file system`, the
+that counts. Copy the printed lines into `training/RESULTS.md` in your repo checkout on the PC. If it says `Read-only file system`, the
 API service has `read_only: true`: add `tmpfs: [/tmp]` to `lottonz-api` in vim, `docker compose up -d lottonz-api`, and run it again.
-**Undo:** nothing to undo; the scorer writes only inside the container's `/tmp`.
+**Undo:** `sudo systemctl start lottonz-pull.timer` if it is still stopped; the scorer writes only inside the container's `/tmp`.
 
 ## 7. Switch it on
 
