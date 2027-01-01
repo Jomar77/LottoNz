@@ -1,0 +1,69 @@
+import type { AskData } from '../dataService';
+
+const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
+  <span
+    className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tabular-nums shadow-xs ${
+      powerball ? 'bg-accent text-gray-900 border-2 border-white' : 'bg-base text-white'}`}
+    aria-label={powerball ? `Powerball ${n}` : String(n)}
+  >
+    {n}
+  </span>
+);
+
+const nzDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** The numbers a tool looked up, drawn under the model's sentence. */
+export function AskAnswerData({ data }: { data: AskData }) {
+  const box = 'mt-3 rounded-xl bg-gray-50 border border-gray-200 p-4 text-sm text-gray-700';
+  switch (data.tool) {
+    case 'latest_draws':
+      return (
+        <div className={`${box} flex flex-col gap-3`}>
+          {data.result.draws.map(d => (
+            <div key={d.date} className="flex items-center gap-2 flex-wrap">
+              <span className="w-24 text-gray-500">{nzDate(d.date)}</span>
+              {d.numbers.map(n => <Ball key={n} n={n} />)}
+              <Ball n={d.powerball} powerball />
+            </div>
+          ))}
+        </div>
+      );
+    case 'number_stats': {
+      const r = data.result;
+      return (
+        <div className={`${box} flex items-center gap-4`}>
+          <Ball n={r.number} />
+          <div>
+            <p><strong className="text-gray-900">{r.times_drawn} times</strong> in {r.draws_in_window} draws (about {r.expected_if_random} by chance)</p>
+            <p className="text-gray-500">
+              {r.last_drawn ? `Last drawn ${nzDate(r.last_drawn)}, ${r.draws_since_last} draws ago` : 'Not drawn in this window'}
+              {' · '}{nzDate(r.window[0])} to {nzDate(r.window[1])}
+            </p>
+          </div>
+        </div>
+      );
+    }
+    case 'top_numbers':
+      return (
+        <div className={box}>
+          <p className="mb-2 text-gray-500">{data.result.order === 'most' ? 'Most' : 'Least'} drawn in {data.result.draws_in_window} draws</p>
+          <div className="flex gap-3 flex-wrap">
+            {data.result.numbers.map(x => (
+              <div key={x.number} className="flex flex-col items-center gap-1">
+                <Ball n={x.number} />
+                <span className="text-xs tabular-nums">{x.times_drawn}×</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    case 'combo_lookup':
+      return (
+        <div className={box}>
+          <div className="flex gap-2 flex-wrap mb-2">{data.result.numbers.map(n => <Ball key={n} n={n} />)}</div>
+          <p>{data.result.ever_drawn ? `Drawn as a full set on ${data.result.dates.map(nzDate).join(', ')}` : 'Never drawn as a full set of six'}</p>
+        </div>
+      );
+  }
+}
