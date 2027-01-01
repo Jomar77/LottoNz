@@ -5,8 +5,8 @@ import type { TicketCount } from '../hooks/useTicketCount';
 import { PreferencesPanel } from './PreferencesPanel';
 import { StrategiesPanel } from './StrategiesPanel';
 
-const segBtn = (active: boolean, activeClass: string) =>
-  `px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${active ? activeClass : 'bg-transparent text-gray-600 hover:text-gray-800'}`;
+const segBtn = (active: boolean) =>
+  `px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${active ? 'bg-base text-white shadow-xs' : 'bg-transparent text-gray-600 hover:text-gray-800'}`;
 
 export function Generator({ gen, count, data, loading }: {
   gen: GeneratorState;
@@ -32,14 +32,14 @@ export function Generator({ gen, count, data, loading }: {
           <button
             onClick={() => setEngine('gaussian')}
             aria-pressed={engine === 'gaussian'}
-            className={segBtn(engine === 'gaussian', 'bg-base text-white shadow-xs')}
+            className={segBtn(engine === 'gaussian')}
           >
             Bell Curve
           </button>
           <button
             onClick={() => setEngine('strategy')}
             aria-pressed={engine === 'strategy'}
-            className={segBtn(engine === 'strategy', 'bg-highlight-blue text-white shadow-xs')}
+            className={segBtn(engine === 'strategy')}
           >
             Strategies
           </button>

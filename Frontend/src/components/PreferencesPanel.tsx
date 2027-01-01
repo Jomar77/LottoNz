@@ -15,21 +15,18 @@ export function PreferencesPanel({ preferences, setPreferences }: {
         options={['tight', 'wide', 'mixed'] as const}
         value={preferences.spread}
         onSelect={opt => setPreferences({ ...preferences, spread: opt })}
-        color="base"
       />
       <PrefRow
         label="Leaning"
         options={['left', 'middle', 'right'] as const}
         value={preferences.leaning}
         onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
-        color="blue"
       />
       <PrefRow
         label="Consecutive Numbers"
         options={['yes', 'no'] as const}
         value={preferences.consecutive}
         onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
-        color="base"
       />
     </div>
   );
