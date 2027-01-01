@@ -2,9 +2,9 @@
 
 from datetime import date, datetime, timezone
 
-# Draws are on Wednesdays and Saturdays. The longest healthy age is 5 days: a
-# Saturday draw, until the Thursday morning refresh loads Wednesday's. Same limit
-# as Frontend/src/utils.ts.
+# Draws are on Wednesdays and Saturdays, and the daily refresh loads each one
+# within a day (#171). The longest healthy age is 5 days: a Saturday draw, until
+# Thursday's refresh loads Wednesday's. Same limit as Frontend/src/utils.ts.
 STALE_AFTER_DAYS = 5
 
 

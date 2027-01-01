@@ -344,7 +344,7 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 export function getDataFreshness(latestDateIso: string, now: Date = new Date()): DataFreshness {
   const latest = new Date(latestDateIso);
   if (Number.isNaN(latest.getTime())) return 'stale';
-  const diffDays = (now.getTime() - latest.getTime()) / MS_PER_DAY;
+  const diffDays = Math.floor((now.getTime() - latest.getTime()) / MS_PER_DAY);
   return diffDays > STALE_AFTER_DAYS ? 'stale' : 'fresh';
 }
 
