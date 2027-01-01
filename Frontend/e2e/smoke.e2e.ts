@@ -124,3 +124,17 @@ test('the desktop ticket card fits its content, and scrolls a long list inside t
   const overflow = await card.locator('.overflow-y-auto').evaluate(el => el.scrollHeight - el.clientHeight);
   expect(overflow).toBeGreaterThan(0);
 });
+
+test('keyboard order follows the screen from top to bottom', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    for (const tab of ['Bell Curve', 'Strategies']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      const jumpsUp = await page.locator('button:visible, input:visible, a:visible').evaluateAll(els =>
+        els.filter((el, i) => i > 0 && el.getBoundingClientRect().bottom <= els[i - 1].getBoundingClientRect().top)
+          .map(el => el.textContent || el.getAttribute('aria-label')));
+      expect(jumpsUp, `${width}px, ${tab}`).toEqual([]);
+    }
+  }
+});
