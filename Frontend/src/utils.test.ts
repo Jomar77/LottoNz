@@ -124,29 +124,19 @@ describe('orderPredictionSets', () => {
 
 // --- B2: getDataFreshness (injectable time) -------------------------------
 describe('getDataFreshness', () => {
-  it('is fresh when the latest date is within the threshold', () => {
-    const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-06-25', now)).toBe('fresh'); // 9 days old
+  it('is fresh the morning after a midweek draw, before the refresh has loaded it', () => {
+    // Newest loaded draw is Sat 27 Jun; it is now 8am NZ time on Thu 2 Jul.
+    expect(getDataFreshness('2026-06-27', new Date('2026-07-01T20:00:00Z'))).toBe('fresh');
   });
 
-  it('is fresh right at 39 days old', () => {
+  it('is fresh at exactly 5 days old (boundary is > 5, not >=)', () => {
     const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-26', now)).toBe('fresh'); // 39 days old
+    expect(getDataFreshness('2026-06-29', now)).toBe('fresh');
   });
 
-  it('is fresh at exactly 40 days old (boundary is > 40, not >=)', () => {
+  it('is stale at 6 days old, when a draw has been missed', () => {
     const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-25', now)).toBe('fresh'); // exactly 40 days old
-  });
-
-  it('is stale once past the 40-day threshold', () => {
-    const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-09', now)).toBe('stale'); // 56 days old
-  });
-
-  it('is stale at 41 days old', () => {
-    const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-24', now)).toBe('stale'); // 41 days old
+    expect(getDataFreshness('2026-06-28', now)).toBe('stale');
   });
 
   it('treats a future/clock-skewed date as fresh, not a crash', () => {
