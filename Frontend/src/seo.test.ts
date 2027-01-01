@@ -192,3 +192,14 @@ describe('sitemap.xml', () => {
     expect(sitemap).toContain('<loc>https://lottonz.jncrd.dev/</loc>');
   });
 });
+
+describe('static copy matches the app', () => {
+  it.each([['index.html', indexHtml], ['llms.txt', llmsTxt]])('%s covers asking and the 1-14 Powerball', (_name, text) => {
+    expect(text).toMatch(/ask the draws/i);
+    expect(text).toMatch(/Powerball\s+1–14/);
+  });
+
+  it('the search description leads with asking', () => {
+    expect(metaContent(indexHtml, 'name', 'description')).toMatch(/^ask about/i);
+  });
+});

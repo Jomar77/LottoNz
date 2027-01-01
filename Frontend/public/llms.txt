@@ -1,10 +1,11 @@
 # LottoNz Smart Picker
 
-> Free New Zealand Lotto number generator and historical draw statistics tool. Analyses 1,800+ NZ Lotto draws to generate weighted number combinations. Entertainment/educational only — does not sell tickets or improve odds.
+> Free New Zealand Lotto question-and-answer, statistics and number generator tool for past draws. Analyses 1,800+ NZ Lotto draws to generate weighted number combinations. Entertainment/educational only — does not sell tickets or improve odds.
 
 ## About
 
-- Numbers 1–40, Powerball 1–10 (NZ Lotto format)
+- Numbers 1–40, Powerball 1–14 (NZ Lotto format)
+- Ask the draws: Ask in plain words how often a number comes up, what the latest draw was, or whether six numbers were ever drawn. Answers show the balls, counts and dates behind them. Main numbers only
 - Two engines: hybrid Gaussian bell-curve weighting; five statistical strategies
 - Strategies: Hot Bursts, Sleeping Giants, Recent Momentum, Balanced Mix, Side Lean
 - Tool to check if a 6-number combination has ever been drawn
@@ -17,4 +18,4 @@
 
 ## Pages
 
-- [Home / App](https://lottonz.jncrd.dev/): the generator and statistics
+- [Home / App](https://lottonz.jncrd.dev/): the ask box, generator and statistics
