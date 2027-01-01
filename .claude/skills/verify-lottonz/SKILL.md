@@ -46,7 +46,7 @@ Browser features (Playwright, Chromium):
 
 - Default: Chromium runs in `mcr.microsoft.com/playwright:v1.49.0-noble` with `--network host` (for boxes with no browser). `playwright@1.49.0` is installed once into the volume `verify-lottonz-pw-1.49.0`. Override the image with `VERIFY_PW_IMAGE` and `VERIFY_PW_VERSION` together.
 - Where a browser exists: `cd Frontend && npx playwright install chromium`, then `VERIFY_BROWSER=local .claude/skills/verify-lottonz/scripts/drive.sh <feature>` (uses `Frontend/node_modules`).
-- Every journey opens the page, waits for the `Latest Result` heading, presses `Accept & Close` on the cookie notice, then acts through roles and accessible names (`Strategies`, `More tickets`, `Generate 2 Tickets`, `Six numbers to check`, `Check Against Dataset`). Exit code 0 only if every named feature passed.
+- Every journey opens the page, waits for the `Latest Result` heading, presses `OK` on the cookie notice, then acts through roles and accessible names (`Strategies`, `More tickets`, `Generate 2 Tickets`, `Six numbers to check`, `Check Against Dataset`). Exit code 0 only if every named feature passed.
 
 API features (curl):
 

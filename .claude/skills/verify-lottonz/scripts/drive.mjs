@@ -134,7 +134,7 @@ const features = {
 async function open(page) {
   await page.goto(WEB_URL);
   await visible(page.getByRole('heading', { name: 'Latest Result' }), 'Latest Result heading');
-  const accept = page.getByRole('button', { name: 'Accept & Close' });
+  const accept = page.getByRole('button', { name: 'OK', exact: true });
   if (await accept.isVisible()) await accept.click();   // the cookie notice, as a visitor dismisses it
 }
 

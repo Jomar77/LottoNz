@@ -15,12 +15,12 @@ export function LatestResult({ latestResult, data }: { latestResult: LotteryResu
         {latestResult.numbers.map((num, idx) => (
           <div
             key={idx}
-            className="w-9 h-9 sm:w-14 sm:h-14 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-[1rem]/6 sm:text-xl font-bold shadow-lg"
+            className="w-8 h-8 shrink-0 sm:w-14 sm:h-14 rounded-full bg-linear-to-br/srgb from-base to-base flex items-center justify-center text-white text-sm sm:text-xl font-bold shadow-lg"
           >
             {num}
           </div>
         ))}
-        <div className="w-9 h-9 sm:w-14 sm:h-14 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-[1rem]/6 sm:text-xl font-bold shadow-lg border-2 border-white">
+        <div className="w-8 h-8 shrink-0 sm:w-14 sm:h-14 rounded-full bg-linear-to-br/srgb from-accent to-accent flex items-center justify-center text-gray-900 text-sm sm:text-xl font-bold shadow-lg border-2 border-white">
           <span className="sr-only">Powerball </span>{latestResult.powerball}
         </div>
       </div>

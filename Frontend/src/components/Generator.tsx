@@ -20,7 +20,7 @@ export function Generator({ gen, count, data, loading }: {
 
   return (
     <div className="order-2 lg:order-1 w-full lg:w-md shrink-0 lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]">
-      <div className="bg-white rounded-2xl shadow-2xl overflow-hidden lg:max-h-full lg:flex lg:flex-col">
+      <div data-testid="tickets-card" className="bg-white rounded-2xl shadow-2xl overflow-hidden lg:max-h-full lg:flex lg:flex-col">
 
         {/* Panel header */}
         <div className="px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">

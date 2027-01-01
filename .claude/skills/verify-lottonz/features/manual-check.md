@@ -28,5 +28,5 @@ Preconditions:
 ## Gotchas
 
 - Order does not matter for a hit; the check compares sets.
-- `0` is silently dropped from the input, so `0 1 2 3 4 5` reads as five numbers.
+- `0` counts as a number, so `0 1 2 3 4 5` gets the range message. Anything that isn't a whole number gets the count message.
 - The button is disabled until `results.json` loads.
