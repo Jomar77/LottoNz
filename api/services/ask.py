@@ -43,11 +43,14 @@ def run_tool(name: str, arguments: str | None) -> dict:
         return {"error": f"bad arguments: {type(exc).__name__}"}
 
 
-def ask(question: str, max_steps: int = 3, client=None) -> str:
-    """Answer one question, calling tools as the model asks. Never raises for
-    a model or server failure: returns FALLBACK instead."""
+def ask_with_data(question: str, max_steps: int = 3, client=None) -> tuple[str, dict | None]:
+    """Answer one question, calling tools as the model asks. Returns the answer
+    and the last tool result ({"tool", "result"}, None if it failed), so the page
+    can show the numbers behind the sentence. Never raises for a model or
+    server failure: returns (FALLBACK, None) instead."""
     client = client or get_client()
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+    data = None
     try:
         for _ in range(max_steps):
             reply = client.chat.completions.create(
@@ -56,11 +59,18 @@ def ask(question: str, max_steps: int = 3, client=None) -> str:
             )
             msg = reply.choices[0].message
             if not msg.tool_calls:
-                return (msg.content or FALLBACK).strip()
+                text = (msg.content or "").strip()
+                return (text, data) if text else (FALLBACK, None)
             messages.append(msg.model_dump(exclude_none=True))
             for call in msg.tool_calls:
                 result = run_tool(call.function.name, call.function.arguments)
+                data = None if "error" in result else {"tool": call.function.name, "result": result}
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(result)})
     except Exception:  # connection refused, timeout, malformed reply: the caller shows FALLBACK
-        return FALLBACK
-    return FALLBACK
+        return FALLBACK, None
+    return FALLBACK, None
+
+
+def ask(question: str, max_steps: int = 3, client=None) -> str:
+    """The answer text alone (eval and scripts)."""
+    return ask_with_data(question, max_steps, client)[0]

@@ -29,9 +29,9 @@ def common_questions() -> list[str]:
     return qs
 
 
-def warm_once(questions: list[str], ask_fn: Callable[[str], str] | None = None, slot_timeout: float = 600) -> dict:
+def warm_once(questions: list[str], ask_fn: Callable[[str], tuple[str, dict | None]] | None = None, slot_timeout: float = 600) -> dict:
     """Ask each uncached question once. Returns counts of what happened."""
-    ask_fn = ask_fn or ask_service.ask
+    ask_fn = ask_fn or ask_service.ask_with_data
     done = {"answered": 0, "already_cached": 0, "failed": 0, "skipped_busy": 0}
     for q in questions:
         key = ask_router.cache_key(q)
@@ -42,13 +42,13 @@ def warm_once(questions: list[str], ask_fn: Callable[[str], str] | None = None, 
             done["skipped_busy"] += 1
             continue
         try:
-            answer = ask_fn(q)
+            entry = ask_fn(q)
         finally:
             ask_router.slots.release()
-        if answer == ask_service.FALLBACK:
+        if entry[0] == ask_service.FALLBACK:
             done["failed"] += 1
         else:
-            ask_router.answers[key] = answer
+            ask_router.answers[key] = entry
             done["answered"] += 1
     return done
 

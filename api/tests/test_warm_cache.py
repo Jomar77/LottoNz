@@ -13,16 +13,16 @@ def setup_function():
 
 def test_warm_once_answers_then_skips_cached():
     asked = []
-    fn = lambda q: asked.append(q) or f"a:{q}"
+    fn = lambda q: asked.append(q) or (f"a:{q}", None)
     first = warm_cache.warm_once(["latest draw?", "top 5?"], fn)
     second = warm_cache.warm_once(["latest draw?", "top 5?"], fn)
     assert first["answered"] == 2 and second["already_cached"] == 2
     assert asked == ["latest draw?", "top 5?"]
-    assert route.answers[route.cache_key("Latest draw")] == "a:latest draw?"
+    assert route.answers[route.cache_key("Latest draw")] == ("a:latest draw?", None)
 
 
 def test_failures_are_not_cached():
-    out = warm_cache.warm_once(["latest draw?"], lambda q: ask_service.FALLBACK)
+    out = warm_cache.warm_once(["latest draw?"], lambda q: (ask_service.FALLBACK, None))
     assert out["failed"] == 1 and not route.answers
 
 
