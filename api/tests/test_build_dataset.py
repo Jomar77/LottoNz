@@ -71,3 +71,36 @@ def test_window_only_expected_when_the_question_says_so():
 def test_answers_never_print_none():
     assert "None" not in bd.answer_for("number_stats", {
         "number": 5, "times_drawn": 0, "draws_in_window": 3, "expected_if_random": 0.4, "last_drawn": None})
+
+
+def test_both_orders_have_several_training_wordings():
+    """Fine-tune 2 read "Which 10 numbers have been rarest?" as number_stats(10): one "least" wording
+    in training wasn't enough to learn that a count plus a superlative means top_numbers."""
+    for order in ("most", "least"):
+        assert len(bd.ASK_TOP["train"][order]) >= 4
+        assert any(t.startswith("Which {k} numbers") for t in bd.ASK_TOP["train"][order])
+
+
+def test_top_rows_expect_the_order_their_wording_asks_for(built):
+    import re
+    pattern = lambda t: re.escape(t).replace(r"\{k\}", r"\d+").replace(r"\{w\}", ".*")
+    for split, rows in zip(("train", "eval"), built):
+        for r in rows:
+            if r["kind"] == "top":
+                templates = bd.ASK_TOP[split][r["expect"]["args"]["order"]]
+                assert any(re.fullmatch(pattern(t), _question(r)) for t in templates), _question(r)
+
+
+def test_training_wordings_share_no_frame_with_eval_wordings():
+    """Beyond exact questions: a shared opening like "Which {k} numbers have been" lets the model pass
+    by template matching, not by reading the superlative."""
+    first4 = lambda t: tuple(t.split()[:4])
+    train = {first4(t) for ts in bd.ASK_TOP["train"].values() for t in ts}
+    assert not train & {first4(t) for ts in bd.ASK_TOP["eval"].values() for t in ts}
+
+
+def test_each_wording_is_filed_under_the_order_it_asks_for():
+    least_words = ("least", "coldest", "fewest", "rarest")
+    for split in bd.ASK_TOP:
+        assert all(any(w in t for w in least_words) for t in bd.ASK_TOP[split]["least"])
+        assert not any(any(w in t for w in least_words) for t in bd.ASK_TOP[split]["most"])

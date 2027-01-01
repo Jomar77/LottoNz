@@ -20,9 +20,12 @@ ASK_NUMBER = {
               "Is {n} a common number{w}?", "When did {n} last come up?", "stats for {n}{w} pls"],
     "eval": ["What's the record for ball {n}{w}?", "Has {n} been showing up much{w}?"],
 }
-ASK_TOP = {
-    "train": ["What are the {k} most drawn numbers{w}?", "Which {k} numbers come up least{w}?", "hottest {k} numbers{w}"],
-    "eval": ["Give me the top {k} balls{w}.", "Which {k} numbers have been rarest{w}?"],
+ASK_TOP = {   # split -> order -> wordings; "Which {k} numbers" in both, so the count isn't read as a number
+    "train": {"most": ["What are the {k} most drawn numbers{w}?", "hottest {k} numbers{w}",
+                       "Which {k} numbers came up the most{w}?", "Show me the {k} most common numbers{w}"],
+              "least": ["Which {k} numbers come up least{w}?", "coldest {k} numbers{w}",
+                        "Which {k} numbers were drawn the fewest times{w}?", "Show me the {k} least common numbers{w}"]},
+    "eval": {"most": ["Give me the top {k} balls{w}."], "least": ["Which {k} numbers have been rarest{w}?"]},
 }
 ASK_COMBO = {"train": ["Has {c} ever won?", "Was {c} ever drawn?"], "eval": ["Did the combination {c} ever come out?"]}
 ASK_LATEST = {"train": ["What were the last results?", "latest draw?"], "eval": ["What came up most recently?"]}
@@ -79,8 +82,8 @@ def example(split: str, rng: random.Random) -> dict:
         args = {"number": n, **({"date_from": date_from} if date_from and "{w}" in _template_of(q, split, n, label) else {})}
     elif kind == "top":
         k = rng.choice([3, 5, 6, 10])
-        q = rng.choice(ASK_TOP[split]).format(k=k, w=label)
-        order = "least" if any(w in q for w in ("least", "rarest")) else "most"
+        order = rng.choice(["most", "least"])
+        q = rng.choice(ASK_TOP[split][order]).format(k=k, w=label)
         name, args = "top_numbers", {"n": k, "order": order, **({"date_from": date_from} if date_from else {})}
     elif kind == "combo":
         c = sorted(rng.sample(range(1, 41), 6))
