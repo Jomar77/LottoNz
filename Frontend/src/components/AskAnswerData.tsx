@@ -11,18 +11,18 @@ const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
   </span>
 );
 
-/** How often each main number comes up by chance: 6 of 40 balls a draw. */
-const byChance = (draws: number) => Math.round(draws * 6 / 40);
+/** How often each main number comes up by chance: 6 of 40 balls a draw, to one decimal like number_stats. */
+const byChance = (draws: number) => Math.round(draws * 60 / 40) / 10;
 
 /** The numbers a tool looked up, drawn under the model's sentence. */
 export function AskAnswerData({ data }: { data: AskData }) {
-  const box = 'mt-3 rounded-xl bg-gray-50 border border-gray-200 p-4 text-sm text-gray-700';
+  const box = 'mt-3 rounded-xl bg-gray-50 border border-gray-200 p-3 sm:p-4 text-sm text-gray-700';
   switch (data.tool) {
     case 'latest_draws':
       return (
         <div className={`${box} flex flex-col gap-3`}>
           {data.result.draws.map(d => (
-            <div key={d.date} className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <div key={d.date} className="flex items-center gap-1 sm:gap-2 flex-wrap">
               <span className="w-full sm:w-24 text-gray-500">{nzDate(d.date)}</span>
               {d.numbers.map(n => <Ball key={n} n={n} />)}
               <Ball n={d.powerball} powerball />
@@ -47,6 +47,7 @@ export function AskAnswerData({ data }: { data: AskData }) {
       );
     }
     case 'top_numbers':
+      if (data.result.draws_in_window === 0) return null;   // empty window: every count would be 0
       return (
         <div className={box}>
           <p className="mb-2 text-gray-500">{data.result.order === 'least' ? 'Least' : 'Most'} drawn in {data.result.draws_in_window} draws (about {byChance(data.result.draws_in_window)} each by chance)</p>
