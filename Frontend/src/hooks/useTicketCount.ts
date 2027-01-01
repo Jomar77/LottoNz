@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef, useCallback, ChangeEvent } from 'react';
+import { useState, useEffect, useRef, ChangeEvent } from 'react';
 
 export const ITEM_H = 48;
 export const VISIBLE = 5;
 
-// Bell Curve ticket count: the desktop ± / wheel / typed counter and the
+// Bell Curve ticket count: the desktop ± / typed counter and the
 // mobile drum picker.
 export function useTicketCount() {
   const [bulkCount, setBulkCount] = useState(1);
@@ -11,7 +11,6 @@ export function useTicketCount() {
   const [countBounce, setCountBounce] = useState(false);
   const [showPickerModal, setShowPickerModal] = useState(false);
   const [tempCount, setTempCount] = useState(1);
-  const scrollZoneRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -20,7 +19,7 @@ export function useTicketCount() {
     }
   }, [showPickerModal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const adjustCount = useCallback((delta: number) => {
+  const adjustCount = (delta: number) => {
     setBulkCount(prev => {
       const next = Math.max(1, Math.min(20, prev + delta));
       setBulkInputStr(String(next));
@@ -28,18 +27,7 @@ export function useTicketCount() {
     });
     setCountBounce(true);
     setTimeout(() => setCountBounce(false), 180);
-  }, []);
-
-  useEffect(() => {
-    const el = scrollZoneRef.current;
-    if (!el) return;
-    const handler = (e: WheelEvent) => {
-      e.preventDefault();
-      adjustCount(e.deltaY < 0 ? 1 : -1);
-    };
-    el.addEventListener('wheel', handler, { passive: false });
-    return () => el.removeEventListener('wheel', handler);
-  }, [adjustCount]);
+  };
 
   const handleCountInput = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, '');
@@ -75,7 +63,7 @@ export function useTicketCount() {
 
   return {
     bulkCount, bulkInputStr, countBounce, showPickerModal, setShowPickerModal, tempCount,
-    scrollZoneRef, pickerRef, adjustCount, handleCountInput, handleCountBlur,
+    pickerRef, adjustCount, handleCountInput, handleCountBlur,
     openPicker, handlePickerScroll, confirmPicker,
     drumPadding: Math.floor(VISIBLE / 2) * ITEM_H,
   };

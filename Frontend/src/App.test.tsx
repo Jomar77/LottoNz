@@ -249,3 +249,23 @@ describe('accessible toggles', () => {
     expect(giants).toHaveAttribute('aria-pressed', 'true');
   });
 });
+
+describe('ticket generator layout (#159)', () => {
+  it.each(['Bell Curve', 'Strategies'])('%s: settings, button, tickets, then the number checker', async engine => {
+    render(<App />);
+    await screen.findByText('Latest Result');
+    fireEvent.click(screen.getByRole('button', { name: engine }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    const tickets = await screen.findByText('Your Lucky Numbers');
+    const inOrder = [
+      screen.getByRole('group', { name: 'Generation engine' }),
+      screen.getByRole('button', { name: 'Tight' }),
+      screen.getByRole('button', { name: 'Generate' }),
+      tickets,
+      screen.getByLabelText('Six numbers to check'),
+    ];
+    for (let i = 1; i < inOrder.length; i++) {
+      expect(inOrder[i - 1].compareDocumentPosition(inOrder[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+});

@@ -1,6 +1,6 @@
 # Check your own numbers
 
-Under the engine panel, `Check Your Own Numbers` lets a visitor type six numbers and see whether that exact combination was ever drawn, with clear messages for bad input.
+Below the ticket generator, `Check Your Own Numbers` lets a visitor type six numbers and see whether that exact combination was ever drawn, with clear messages for bad input.
 
 ## Sub-features
 
