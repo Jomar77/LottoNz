@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { AskBox } from './AskBox';
 import { AskAnswerData } from './AskAnswerData';
-import type { AskResult } from '../dataService';
+import type { AskData, AskResult } from '../dataService';
 
 afterEach(() => {
   cleanup();
@@ -117,9 +117,26 @@ describe('AskBox', () => {
   });
 
   it('says "1 draw ago", not "1 draws ago"', () => {
-    render(<AskAnswerData data={{ tool: 'number_stats', result: { number: 7, draws_in_window: 20, times_drawn: 3, expected_if_random: 3,
+    render(<AskAnswerData answer="It came up 3 times." data={{ tool: 'number_stats', result: { number: 7, draws_in_window: 20, times_drawn: 3, expected_if_random: 3,
       last_drawn: '2026-12-26', draws_since_last: 1, window: ['2024-01-03', '2026-12-30'] } }} />);
     expect(screen.getByText(/, 1 draw ago/)).toBeInTheDocument();
+  });
+
+  it.each<[string, AskData]>([
+    ['38 times', { tool: 'number_stats', result: { number: 7, draws_in_window: 287, times_drawn: 38, expected_if_random: 43,
+      last_drawn: '2026-12-26', draws_since_last: 1, window: ['2024-01-03', '2026-12-30'] } }],
+    ['261×', { tool: 'top_numbers', result: { order: 'least', draws_in_window: 1915, numbers: [{ number: 8, times_drawn: 261 }] } }],
+    ['Never drawn', { tool: 'combo_lookup', result: { numbers: [3, 11, 19, 25, 33, 40], ever_drawn: false, dates: [] } }],
+    ['Powerball', { tool: 'latest_draws', result: { draws: [{ date: '2026-12-30', numbers: [1, 2, 3, 4, 5, 6], powerball: 9 }] } }],
+  ])('leads with the numbers (%s) and puts the sentence after them', (lead, data) => {
+    render(<AskAnswerData answer="The sentence." data={data} />);
+    const order = screen.getByText(lead).compareDocumentPosition(screen.getByText('The sentence.'));
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows a plain sentence when no draws came back', () => {
+    const { container } = render(<AskAnswerData answer="No draws yet." data={{ tool: 'latest_draws', result: { draws: [] } }} />);
+    expect(container.firstElementChild).toBe(screen.getByText('No draws yet.'));
   });
 
   it('keeps a next question typed while the answer is on its way', async () => {
