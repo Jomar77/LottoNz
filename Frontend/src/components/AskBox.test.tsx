@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { AskBox } from './AskBox';
 import { AskAnswerData } from './AskAnswerData';
 import type { AskResult } from '../dataService';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;   // jsdom has none; some tests stub it
+});
 
 const askAbout = async (text = 'latest draw?') => {
   await userEvent.type(screen.getByLabelText(/your question/i), text);
@@ -47,6 +50,42 @@ describe('AskBox', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('first question');
+  });
+
+  const ranked = (draws_in_window: number, times_drawn: number) => vi.fn(async (): Promise<AskResult> => ({
+    ok: true, answer: 'Ranked.', cached: false,
+    data: { tool: 'top_numbers', result: { order: 'most', draws_in_window, numbers: [{ number: 8, times_drawn }] } },
+  }));
+
+  it.each([[1915, 261, '287.3'], [3, 1, '0.5']])('compares numbers ranked over %i draws with chance', async (draws, times, chance) => {
+    render(<AskBox ask={ranked(draws, times)} />);
+    await askAbout('most drawn?');
+    expect(await screen.findByText(`Most drawn in ${draws} draws (about ${chance} each by chance)`)).toBeInTheDocument();
+  });
+
+  it('ranks nothing for a date window with no draws', async () => {
+    render(<AskBox ask={ranked(0, 0)} />);
+    await askAbout('most drawn in 2030?');
+    await screen.findByText('Ranked.');
+    expect(screen.queryByText(/drawn in 0 draws/i)).not.toBeInTheDocument();
+  });
+
+  it('scrolls to a new answer, but not while the next question is being typed', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let resolve!: (r: AskResult) => void;
+    const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
+    render(<AskBox ask={ask} />);
+    await askAbout('first question');
+    await act(async () => resolve({ ok: true, answer: 'one', cached: true, data: null }));   // act also runs the scroll effect
+    expect(screen.getByText('one')).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalledTimes(1);
+
+    await askAbout('second question');
+    await userEvent.type(screen.getByLabelText(/your question/i), ' and then');
+    await act(async () => resolve({ ok: true, answer: 'two', cached: true, data: null }));   // act also runs the scroll effect
+    expect(screen.getByText('two')).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('draws no numbers for a date window with no draws', async () => {
