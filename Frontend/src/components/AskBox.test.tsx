@@ -134,6 +134,22 @@ describe('AskBox', () => {
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it.each([
+    [38, 'Within the normal range for luck, 32 to 55'],
+    [30, 'Below the usual 32 to 55, which luck alone does about 1 time in 20'],
+    [56, 'Above the usual 32 to 55, which luck alone does about 1 time in 20'],
+  ])('says whether %i times in 287 draws is normal luck', (times_drawn, note) => {
+    render(<AskAnswerData answer="It came up." data={{ tool: 'number_stats', result: { number: 7, draws_in_window: 287, times_drawn,
+      expected_if_random: 43, last_drawn: '2026-12-26', draws_since_last: 1, window: ['2024-01-03', '2026-12-30'] } }} />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it('says a ranking always has extremes, without the range for one number', () => {
+    render(<AskAnswerData answer="8 is lowest." data={{ tool: 'top_numbers', result: { order: 'least', draws_in_window: 1915, numbers: [{ number: 8, times_drawn: 261 }] } }} />);
+    expect(screen.getByText('Some numbers always come out lowest, even in a fair lottery')).toBeInTheDocument();
+    expect(screen.queryByText(/range|usual/i)).not.toBeInTheDocument();
+  });
+
   it('keeps a next question typed while the answer is on its way', async () => {
     let resolve!: (r: AskResult) => void;
     const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));

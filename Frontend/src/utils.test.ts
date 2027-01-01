@@ -7,6 +7,7 @@ import {
   orderPredictionSets,
   getDataFreshness,
   generateNumbers,
+  luckRange,
 } from './utils';
 import type { PredictionSet } from './types';
 
@@ -177,4 +178,12 @@ describe('generateNumbers fallback', () => {
     expect(powerball >= 1 && powerball <= 14).toBe(true);
     vi.unstubAllGlobals();
   });
+});
+
+describe('luckRange', () => {
+  // Checked against scipy.stats.binom.ppf([0.025, 0.975], draws, 6 / 40)
+  it.each([[0, 0, 0], [1, 0, 1], [3, 0, 2], [20, 0, 6], [287, 32, 55], [1915, 257, 318]])(
+    'spans the middle 95% of fair counts over %i draws', (draws, low, high) => {
+      expect(luckRange(draws)).toEqual([low, high]);
+    });
 });
