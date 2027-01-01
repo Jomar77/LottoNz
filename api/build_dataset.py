@@ -22,9 +22,9 @@ ASK_NUMBER = {
 }
 ASK_TOP = {   # split -> order -> wordings; "Which {k} numbers" in both, so the count isn't read as a number
     "train": {"most": ["What are the {k} most drawn numbers{w}?", "hottest {k} numbers{w}",
-                       "Which {k} numbers have come up the most{w}?", "Show me the {k} most common numbers{w}"],
+                       "Which {k} numbers came up the most{w}?", "Show me the {k} most common numbers{w}"],
               "least": ["Which {k} numbers come up least{w}?", "coldest {k} numbers{w}",
-                        "Which {k} numbers have been drawn the fewest times{w}?", "Show me the {k} least common numbers{w}"]},
+                        "Which {k} numbers were drawn the fewest times{w}?", "Show me the {k} least common numbers{w}"]},
     "eval": {"most": ["Give me the top {k} balls{w}."], "least": ["Which {k} numbers have been rarest{w}?"]},
 }
 ASK_COMBO = {"train": ["Has {c} ever won?", "Was {c} ever drawn?"], "eval": ["Did the combination {c} ever come out?"]}

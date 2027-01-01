@@ -89,3 +89,18 @@ def test_top_rows_expect_the_order_their_wording_asks_for(built):
             if r["kind"] == "top":
                 templates = bd.ASK_TOP[split][r["expect"]["args"]["order"]]
                 assert any(re.fullmatch(pattern(t), _question(r)) for t in templates), _question(r)
+
+
+def test_training_wordings_share_no_frame_with_eval_wordings():
+    """Beyond exact questions: a shared opening like "Which {k} numbers have been" lets the model pass
+    by template matching, not by reading the superlative."""
+    first4 = lambda t: tuple(t.split()[:4])
+    train = {first4(t) for ts in bd.ASK_TOP["train"].values() for t in ts}
+    assert not train & {first4(t) for ts in bd.ASK_TOP["eval"].values() for t in ts}
+
+
+def test_each_wording_is_filed_under_the_order_it_asks_for():
+    least_words = ("least", "coldest", "fewest", "rarest")
+    for split in bd.ASK_TOP:
+        assert all(any(w in t for w in least_words) for t in bd.ASK_TOP[split]["least"])
+        assert not any(any(w in t for w in least_words) for t in bd.ASK_TOP[split]["most"])
