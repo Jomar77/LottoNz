@@ -134,6 +134,23 @@ describe('AskBox', () => {
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it.each([
+    [38, 287, 'Within the normal range for luck, 32 to 55'],
+    [30, 287, 'Below the usual 32 to 55, which still happens by luck now and then'],
+    [56, 287, 'Above the usual 32 to 55, which still happens by luck now and then'],
+    [3, 3, 'Above the usual 0 to 2, which still happens by luck now and then'],
+  ])('says whether %i times in %i draws is normal luck', (times_drawn, draws_in_window, note) => {
+    render(<AskAnswerData answer="It came up." data={{ tool: 'number_stats', result: { number: 7, draws_in_window, times_drawn,
+      expected_if_random: 43, last_drawn: '2026-12-26', draws_since_last: 1, window: ['2024-01-03', '2026-12-30'] } }} />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it('says a ranking always has extremes, without the range for one number', () => {
+    render(<AskAnswerData answer="8 is lowest." data={{ tool: 'top_numbers', result: { order: 'least', draws_in_window: 1915, numbers: [{ number: 8, times_drawn: 261 }] } }} />);
+    expect(screen.getByText('Some numbers always come out lowest, even in a fair lottery')).toBeInTheDocument();
+    expect(screen.queryByText(/range|usual/i)).not.toBeInTheDocument();
+  });
+
   it('shows a plain sentence when no draws came back', () => {
     const { container } = render(<AskAnswerData answer="No draws yet." data={{ tool: 'latest_draws', result: { draws: [] } }} />);
     expect(container.firstElementChild).toBe(screen.getByText('No draws yet.'));

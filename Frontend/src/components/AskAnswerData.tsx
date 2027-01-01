@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AskData } from '../dataService';
-import { nzDate } from '../utils';
+import { luckRange, nzDate } from '../utils';
 
 const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
   <span
@@ -18,6 +18,13 @@ const Big = ({ children }: { children: ReactNode }) => (
 
 /** How often each main number comes up by chance: 6 of 40 balls a draw, to one decimal like number_stats. */
 const byChance = (draws: number) => Math.round(draws * 60 / 40) / 10;
+
+/** Whether one number's count is what luck normally gives. Landing outside still happens by luck. */
+function luckNote(times: number, draws: number): string {
+  const [low, high] = luckRange(draws);
+  if (times >= low && times <= high) return `Within the normal range for luck, ${low} to ${high}`;
+  return `${times < low ? 'Below' : 'Above'} the usual ${low} to ${high}, which still happens by luck now and then`;
+}
 
 /** The looked-up numbers to lead with, and the small print for under the sentence. Null when there's nothing to draw. */
 function numbersBehind(data: AskData): { lead: ReactNode; detail?: ReactNode } | null {
@@ -47,6 +54,7 @@ function numbersBehind(data: AskData): { lead: ReactNode; detail?: ReactNode } |
             <div>
               <Big>{r.times_drawn} {r.times_drawn === 1 ? 'time' : 'times'}</Big>
               <p className="text-sm text-gray-600">in {r.draws_in_window} draws (about {r.expected_if_random} by chance)</p>
+              <p className="text-sm text-gray-600">{luckNote(r.times_drawn, r.draws_in_window)}</p>
             </div>
           </div>
         ),
@@ -72,7 +80,12 @@ function numbersBehind(data: AskData): { lead: ReactNode; detail?: ReactNode } |
             ))}
           </div>
         ),
-        detail: <p>{r.order === 'least' ? 'Least' : 'Most'} drawn in {r.draws_in_window} draws (about {byChance(r.draws_in_window)} each by chance)</p>,
+        detail: (
+          <>
+            <p>{r.order === 'least' ? 'Least' : 'Most'} drawn in {r.draws_in_window} draws (about {byChance(r.draws_in_window)} each by chance)</p>
+            <p>Some numbers always come out {r.order === 'least' ? 'lowest' : 'highest'}, even in a fair lottery</p>
+          </>
+        ),
       };
     }
     case 'combo_lookup': {
