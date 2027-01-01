@@ -67,6 +67,11 @@ const features = {
     const counts = Array.from({ length: 40 }, (_, i) => draws.filter(d => d.numbers.includes(i + 1)).length);
     const combo = [3, 11, 19, 25, 33, 40];
     const comboHits = draws.filter(d => combo.every(n => d.numbers.includes(n)));
+    // "about N by chance" on a card: 6 of 40 balls a draw. 0.1 of slack for rounding.
+    const checkChance = (text, draws) => {
+      const shown = Number(text.match(/about ([\d.]+)/)?.[1]);
+      check(Math.abs(shown - draws * 6 / 40) <= 0.1, `card says about ${draws * 6 / 40} by chance, got ${shown}`);
+    };
     const turns = page.getByRole('list', { name: 'Questions and answers' }).getByRole('listitem');
 
     // [example, what its card must say, worked out from results.json]
@@ -77,10 +82,12 @@ const features = {
       }],
       ['How often has 7 come up since 2024?', text => {
         check(text.includes(`${sevens.length} times in ${since.length} draws`), `card says ${sevens.length} times in ${since.length} draws`);
+        checkChance(text, since.length);
         check(text.includes(`Last drawn ${nzDate(sevens[0].date)}`), `card says last drawn ${nzDate(sevens[0].date)}`);
       }],
       ['What are the 5 least drawn numbers?', text => {
         check(text.includes(`Least drawn in ${draws.length} draws`), `card says least drawn in ${draws.length} draws`);
+        checkChance(text, draws.length);
         const shown = [...text.matchAll(/(\d+) (\d+)×/g)].map(m => [Number(m[1]), Number(m[2])]);
         check(shown.length === 5 && new Set(shown.map(s => s[0])).size === 5, 'card shows 5 numbers');
         for (const [n, c] of shown) check(counts[n - 1] === c, `${n} was drawn ${counts[n - 1]} times, card says ${c}`);
@@ -237,7 +244,7 @@ const features = {
 async function open(page) {
   await page.goto(WEB_URL);
   await visible(page.getByRole('heading', { name: 'Latest Result' }), 'Latest Result heading');
-  const accept = page.getByRole('button', { name: 'Accept & Close' });
+  const accept = page.getByRole('button', { name: 'OK', exact: true });
   if (await accept.isVisible()) await accept.click();   // the cookie notice, as a visitor dismisses it
 }
 

@@ -28,9 +28,9 @@ export function PrefRow<T extends string>({
 }) {
   const labelId = useId();
   return (
-    <div className={`flex items-center ${small ? 'gap-3.5' : 'gap-4'}`}>
-      <span id={labelId} className={`${small ? 'w-28' : 'w-36'} shrink-0 text-sm font-medium text-gray-700`}>{label}</span>
-      <div role="group" aria-labelledby={labelId} className={`flex ${small ? 'gap-1.5' : 'gap-2'} flex-1`}>
+    <div className={`flex flex-col gap-1.5 sm:flex-row sm:items-center ${small ? 'sm:gap-3.5' : 'sm:gap-4'}`}>
+      <span id={labelId} className={`${small ? 'sm:w-28' : 'sm:w-36'} shrink-0 text-sm font-medium text-gray-700`}>{label}</span>
+      <div role="group" aria-labelledby={labelId} className={`flex ${small ? 'gap-1.5' : 'gap-2'} sm:flex-1`}>
         {options.map(opt => (
           <button key={opt} onClick={() => onSelect(opt)} aria-pressed={value === opt} className={prefBtn(value === opt, color, small)}>
             {capitalize(opt)}

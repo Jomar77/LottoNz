@@ -25,7 +25,7 @@ Runs in the browser, no API needed.
 - **Spread** (highest minus lowest number): tight is 18 or less, wide is 22 or more, mixed is anything.
 - **Consecutive**: yes needs at least one pair like 12, 13; no allows none.
 - A ticket that matches a past draw exactly is thrown away and picked again.
-- Powerball is 1 to 10 from a bell curve centred on 5.5, with no history weighting.
+- Powerball is 1 to 14 from a bell curve centred on 7.5, with no history weighting.
 
 None of this changes the odds. Every draw is random.
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Lock, X } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 interface CookieBannerProps {
   onPrivacyClick: () => void;
@@ -28,7 +28,7 @@ export function CookieBanner({ onPrivacyClick, onDismiss }: CookieBannerProps) {
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
         <Lock className="w-4 h-4 text-base shrink-0" />
         <p className="flex-1 text-sm text-gray-600">
-          We don't track you. This site uses localStorage only to remember this notice. See our{' '}
+          No analytics and no ads. This site uses localStorage only to remember this notice. See our{' '}
           <button
             onClick={onPrivacyClick}
             className="text-highlight-blue underline underline-offset-2 hover:text-highlight-blue/80 transition-colors"
@@ -42,14 +42,7 @@ export function CookieBanner({ onPrivacyClick, onDismiss }: CookieBannerProps) {
             onClick={dismiss}
             className="px-4 py-2 rounded-lg bg-base text-white text-sm font-semibold hover:bg-base/90 active:scale-95 transition-all"
           >
-            Accept &amp; Close
-          </button>
-          <button
-            onClick={dismiss}
-            aria-label="Close"
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-600 hover:bg-gray-100 transition-all"
-          >
-            <X className="w-4 h-4" />
+            OK
           </button>
         </div>
       </div>

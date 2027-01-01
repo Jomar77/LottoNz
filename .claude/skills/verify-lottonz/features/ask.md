@@ -27,7 +27,7 @@ Preconditions:
 - Baseline run, doctor passes and says `Ask box is on`. Nothing else is asking questions of this run.
 
 - **Tap the examples.** Run `scripts/drive.sh ask`. Each example in turn shows `Looking it up…`, then its answer and card.
-- **Check the cards.** The journey works out the expected values from `/results.json`. The cards show the newest date, six numbers and Powerball; `<n> times in <m> draws` and the last drawn date for 7 since 2024; the 5 lowest counts; and whether `3 11 19 25 33 40` was ever drawn.
+- **Check the cards.** The journey works out the expected values from `/results.json`. The cards show the newest date, six numbers and Powerball; `<n> times in <m> draws` and the last drawn date for 7 since 2024; the 5 lowest counts; the count expected by chance on both of those; and whether `3 11 19 25 33 40` was ever drawn.
 - **Repeat by keyboard.** It types `how often has 7 come up since 2024` and presses Enter. The API replies `cached: true` and a fifth answer appears.
 - **Ask for a prediction.** It types `Which numbers will win on Saturday?` and presses `Ask`. A sentence appears with no card, and the box is empty.
 - **Model down.** Run `scripts/drive.sh ask-down`. Two failures show the message and keep the question; the third hides the box while `Latest Result` stays.

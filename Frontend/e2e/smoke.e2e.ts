@@ -87,3 +87,40 @@ test('both tabs have no serious accessibility issues', async ({ page }) => {
   await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 });
+
+test('every preference button fits on a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  for (const tab of ['Bell Curve', 'Strategies']) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    for (const name of ['Tight', 'Wide', 'Mixed', 'Left', 'Middle', 'Right', 'Yes', 'No']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.x, `${tab}: ${name}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${tab}: ${name}`).toBeLessThanOrEqual(390);
+    }
+  }
+});
+
+test('the latest result fits one row on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  const balls = page.getByRole('heading', { name: 'Latest Result' }).locator('xpath=../..').locator('.rounded-full');
+  const tops = await balls.evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+  expect(tops).toHaveLength(7);
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('the desktop ticket card fits its content, and scrolls a long list inside the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const card = page.getByTestId('tickets-card');
+  const empty = (await card.boundingBox())!.height;
+  await page.getByRole('textbox', { name: 'Number of tickets' }).fill('20');
+  await page.getByRole('button', { name: 'Generate 20 Tickets' }).click();
+  await expect(page.getByText('20 Tickets', { exact: true })).toBeVisible();
+  const full = (await card.boundingBox())!.height;
+  expect(empty).toBeLessThan(full);
+  expect(full).toBeLessThanOrEqual(800 - 64);   // lg:h-[calc(100vh-4rem)]
+  const overflow = await card.locator('.overflow-y-auto').evaluate(el => el.scrollHeight - el.clientHeight);
+  expect(overflow).toBeGreaterThan(0);
+});

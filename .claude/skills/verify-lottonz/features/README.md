@@ -12,7 +12,7 @@ This directory is the maintained source for verifying what a LottoNz visitor can
 ## Driving conventions
 
 - Browser journeys run through `scripts/drive.sh <feature>`; API journeys through `scripts/api.sh`.
-- Every browser journey opens the page fresh, waits for the `Latest Result` heading, and presses `Accept & Close` on the cookie notice.
+- Every browser journey opens the page fresh, waits for the `Latest Result` heading, and presses `OK` on the cookie notice.
 - Use roles and accessible names. The one CSS hook is the desktop ticket rows (`div.hidden.lg:block > div.rounded-xl`), which have no name.
 - Desktop journeys run at 1280x900 (the `lg` layout). The 390 px screenshot is taken after the journey, from the same state.
 - Generated numbers are random unless a `seed` is sent. Assert shape and agreement with the API, never exact numbers.

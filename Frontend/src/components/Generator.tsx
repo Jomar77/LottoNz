@@ -20,7 +20,7 @@ export function Generator({ gen, count, data, loading }: {
 
   return (
     <div className="order-2 lg:order-1 w-full lg:w-md shrink-0 lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]">
-      <div className="bg-white rounded-2xl shadow-2xl overflow-hidden lg:h-full lg:flex lg:flex-col">
+      <div data-testid="tickets-card" className="bg-white rounded-2xl shadow-2xl overflow-hidden lg:max-h-full lg:flex lg:flex-col">
 
         {/* Panel header */}
         <div className="px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
@@ -46,7 +46,7 @@ export function Generator({ gen, count, data, loading }: {
               <button
                 onClick={openPicker}
                 aria-label="Edit number of tickets"
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-highlight-blue/10 text-highlight-blue text-sm font-semibold hover:bg-highlight-blue/20 active:scale-95 transition-all"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-highlight-blue/5 text-highlight-blue text-sm font-semibold hover:bg-highlight-blue/10 active:scale-95 transition-all"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 Edit

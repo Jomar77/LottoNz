@@ -23,15 +23,16 @@ interface AskBoxProps {
 export function AskBox({ ask = askQuestion }: AskBoxProps) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
-  const [turns, setTurns] = useState<{ q: string; answer: string; data: AskData | null }[]>([]);
+  const [turns, setTurns] = useState<{ id: number; q: string; answer: string; data: AskData | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const unavailableInARow = useRef(0);
   const [hidden, setHidden] = useState(false);
 
   const newest = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (turns.length) newest.current?.scrollIntoView?.({ block: 'nearest' });   // older answers can push it off screen
-  }, [turns]);
+    // Older answers can push it off screen. Don't move the page under someone typing their next question.
+    if (turns.length && !question) newest.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [turns]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (hidden) return null;
 
@@ -48,7 +49,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
     if (result.ok) {
       unavailableInARow.current = 0;
       // ponytail: each question goes to the model on its own (trained single-turn); this is a transcript, not memory
-      setTurns(t => [...t, { q, answer: result.answer, data: result.data }].slice(-10));
+      setTurns(t => [...t, { id: (t[t.length - 1]?.id ?? 0) + 1, q, answer: result.answer, data: result.data }].slice(-10));
       setQuestion(cur => (cur.trim() === q ? '' : cur));   // keep a next question typed while waiting
       return;
     }
@@ -78,15 +79,15 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
         <HelpCircle className="w-6 h-6 text-highlight-blue" />
         Ask the draws
       </h2>
-      <p className="text-sm text-gray-600 mb-4">Ask in plain words about any number, date range or past draw.</p>
+      <p className="text-sm text-gray-600 mb-4">Ask in plain words how often a number comes up, what was drawn lately, or whether six numbers ever came up.</p>
       <form onSubmit={submit} className="flex gap-2">
         <input
           aria-label="Your question about past draws"
           value={question}
           maxLength={MAX_LEN}
           onChange={e => setQuestion(e.target.value)}
-          placeholder="e.g. How often has 7 come up since 2020?"
-          className="flex-1 min-w-0 rounded-lg border border-gray-300 px-4 py-3 text-base"
+          placeholder="Ask about past draws"
+          className="flex-1 min-w-0 rounded-lg border border-gray-300 px-4 py-3 text-[1rem]/6"
         />
         <button
           type="submit"
@@ -119,10 +120,10 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
       {turns.length > 0 && (
         <ol aria-label="Questions and answers" className="mt-4 flex flex-col gap-4">
           {turns.map((t, i) => (
-            <li key={i} ref={i === turns.length - 1 ? newest : undefined} className="flex flex-col gap-2">
+            <li key={t.id} ref={i === turns.length - 1 ? newest : undefined} className="flex flex-col gap-2">
               <p className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-base text-white px-4 py-2 text-sm">{t.q}</p>
               <div className="self-start max-w-full sm:max-w-[85%]">
-                <p className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-2 text-base">{t.answer}</p>
+                <p className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-2 text-[1rem]/6">{t.answer}</p>
                 {t.data && <AskAnswerData data={t.data} />}
               </div>
             </li>
@@ -131,7 +132,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
       )}
       </div>
       <p className="mt-4 text-xs text-gray-500">
-        Answers come from past draws of the main numbers 1 to 40 (not the Powerball yet), up to 20 new questions a day.
+        Answers come from past draws of the main numbers 1 to 40 (not the Powerball yet), with a daily limit on new questions.
         Every draw is random, so nothing here predicts the next one.
       </p>
     </section>
