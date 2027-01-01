@@ -124,9 +124,10 @@ describe('orderPredictionSets', () => {
 
 // --- B2: getDataFreshness (injectable time) -------------------------------
 describe('getDataFreshness', () => {
-  it('is fresh the morning after a midweek draw, before the refresh has loaded it', () => {
-    // Newest loaded draw is Sat 27 Jun; it is now 8am NZ time on Thu 2 Jul.
-    expect(getDataFreshness('2026-06-27', new Date('2026-07-01T20:00:00Z'))).toBe('fresh');
+  it('counts whole UTC days, like the API, so both flag a draw at the same moment', () => {
+    // Sat 27 Jun is the newest draw until Thursday's refresh loads Wednesday's.
+    expect(getDataFreshness('2026-06-27', new Date('2026-07-02T23:59:00Z'))).toBe('fresh');
+    expect(getDataFreshness('2026-06-27', new Date('2026-07-03T00:00:00Z'))).toBe('stale');
   });
 
   it('is fresh at exactly 5 days old (boundary is > 5, not >=)', () => {
