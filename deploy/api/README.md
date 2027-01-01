@@ -135,4 +135,4 @@ crontab -e
 
 The scraper has only run on Windows so far, so watch the log after the first
 run. After MyLotto's next monthly upload, `/health` shows the new `draws_loaded`
-count and a newest draw under 40 days old, so `stale` is false.
+count. `stale` is true whenever the newest draw is over 5 days old.
