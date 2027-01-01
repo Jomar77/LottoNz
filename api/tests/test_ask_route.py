@@ -27,11 +27,11 @@ def _fresh(monkeypatch):
     def fake_ask(q):
         calls.append(q)
         if "boom" in q:
-            return ask_service.FALLBACK
+            return ask_service.FALLBACK, None
         time.sleep(0.2)
-        return f"answer to {q}"
+        return f"answer to {q}", {"tool": "latest_draws", "result": {"draws": []}}
 
-    monkeypatch.setattr(ask_service, "ask", fake_ask)
+    monkeypatch.setattr(ask_service, "ask_with_data", fake_ask)
     yield calls
     route.reset()
     limiter.reset()
@@ -42,7 +42,8 @@ def test_repeat_question_is_a_cache_hit_without_a_model_call(client, _fresh):
     r2 = client.get("/ask", params={"q": "  how OFTEN has 7 come up  "})
     assert (r1.status_code, r2.status_code) == (200, 200)
     assert r1.headers["X-Cache"] == "MISS" and r2.headers["X-Cache"] == "HIT"
-    assert r2.json() == {"answer": r1.json()["answer"], "cached": True}
+    assert r2.json() == {**r1.json(), "cached": True}
+    assert r1.json()["data"] == {"tool": "latest_draws", "result": {"draws": []}}
     assert len(_fresh) == 1
     assert "s-maxage=3600" in r2.headers["Cache-Control"]
 

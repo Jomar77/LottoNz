@@ -46,6 +46,18 @@ def test_calls_the_tool_and_passes_its_result_back():
     assert json.loads(tool_msg["content"]) == number_stats(7, date_from="2020-01-01")
 
 
+def test_ask_with_data_returns_the_last_good_tool_result():
+    client = FakeClient(_call("number_stats", {"number": 99}), _call("number_stats", {"number": 7}), _text("7 came up."))
+    answer, data = ask_mod.ask_with_data("how often has 7 come up?", client=client)
+    assert answer == "7 came up."
+    assert data == {"tool": "number_stats", "result": number_stats(7)}
+
+
+def test_ask_with_data_is_none_without_a_tool_or_on_failure():
+    assert ask_mod.ask_with_data("will 7 win?", client=FakeClient(_text("Draws are random."))) == ("Draws are random.", None)
+    assert ask_mod.ask_with_data("latest?", client=FakeClient(ConnectionError("x"))) == (ask_mod.FALLBACK, None)
+
+
 def test_plain_answer_needs_no_tool():
     client = FakeClient(_text("  Draws are random, so I can't predict that.  "))
     assert ask_mod.ask("what will win saturday?", client=client) == "Draws are random, so I can't predict that."

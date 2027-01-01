@@ -71,10 +71,11 @@ def reset() -> None:
         _budget.clear()
 
 
-def _reply(response: Response, answer: str, hit: bool) -> dict:
+def _reply(response: Response, entry: tuple[str, dict | None], hit: bool) -> dict:
     response.headers["X-Cache"] = "HIT" if hit else "MISS"
     response.headers["Cache-Control"] = "public, max-age=300, s-maxage=3600"
-    return {"answer": answer, "cached": hit}
+    answer, data = entry
+    return {"answer": answer, "cached": hit, "data": data}
 
 
 @router.get("/ask", summary="Ask a question about past draws")
@@ -92,10 +93,10 @@ def ask_route(request: Request, response: Response, q: str = Query(..., min_leng
             return _reply(response, hit, True)
         if not spend(client_ip(request)):   # only charge the budget for a real model call
             raise HTTPException(429, "You've reached today's question limit. Cached questions still work.")
-        answer = ask_service.ask(q)
+        entry = ask_service.ask_with_data(q)
     finally:
         slots.release()
-    if answer == ask_service.FALLBACK:   # model down, timed out or empty: fail soft, never cache
+    if entry[0] == ask_service.FALLBACK:   # model down, timed out or empty: fail soft, never cache
         raise HTTPException(503, "The assistant is unavailable right now.", headers={"Retry-After": "60"})
-    answers[key] = answer
-    return _reply(response, answer, False)
+    answers[key] = entry
+    return _reply(response, entry, False)
