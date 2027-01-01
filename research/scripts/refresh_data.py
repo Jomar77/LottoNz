@@ -8,6 +8,7 @@ Usage
 -----
     python backend/scripts/refresh_data.py          # full refresh (Excel → JSON → predictions)
     python backend/scripts/refresh_data.py --predictions-only  # skip Excel step (for testing)
+    python backend/scripts/refresh_data.py --recent            # add draws newer than results.json from MyLotto's API
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ if str(_BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(_BACKEND_ROOT))
 
 from src.utils.json_converter import excel_to_json  # noqa: E402
+from src.utils.recent_draws import add_recent_draws  # noqa: E402
 from src.core.prediction_engine import (  # noqa: E402
     generate_predictions_file,
     DATA_PATH,
@@ -86,9 +88,20 @@ def main() -> None:
         action="store_true",
         help="Skip Excel conversion; regenerate predictions.json from existing results.json",
     )
+    parser.add_argument(
+        "--recent",
+        action="store_true",
+        help="Skip Excel conversion; add draws newer than results.json from MyLotto's results API",
+    )
     args = parser.parse_args()
 
-    if args.predictions_only:
+    if args.recent:
+        added = add_recent_draws(DATA_PATH)
+        print(f"Added {added} recent draws")
+        if not added:
+            return
+        refresh_data(results_path=DATA_PATH)
+    elif args.predictions_only:
         refresh_data(results_path=DATA_PATH)
     else:
         refresh_data()

@@ -396,8 +396,47 @@ class MyLottoScraper:
             logger.error(f"Error during git commit: {e}")
             return False
     
+    def add_recent_draws(self):
+        """Add draws since the monthly spreadsheet from MyLotto's results API"""
+        before = self.read_outputs()
+        result = subprocess.run(
+            [sys.executable, str(REFRESH_SCRIPT), '--recent'],
+            capture_output=True,
+            text=True,
+            cwd=str(BACKEND_DIR)
+        )
+        if result.returncode == 0:
+            logger.info(result.stdout)
+            return True
+        logger.error(f"Adding recent draws failed:\n{result.stderr}")
+        if self.read_outputs() != before:
+            self.undo_failed_refresh()
+        return False
+
+    @staticmethod
+    def read_outputs():
+        return [(REPO_DIR / f).read_bytes() for f in OUTPUT_FILES]
+
     def scrape(self):
-        """Main scraping method"""
+        """Refresh from the spreadsheet, add newer draws, then commit if anything changed"""
+        before = self.read_outputs()
+        ok = self.refresh_from_spreadsheet()
+        # Even when the spreadsheet step fails: the API doesn't need the browser.
+        ok = self.add_recent_draws() and ok
+
+        if self.read_outputs() == before:
+            logger.info("No new data to commit")
+        elif ENABLE_AUTO_COMMIT:
+            logger.info(f"Waiting {GIT_COMMIT_DELAY} seconds before committing to GitHub...")
+            time.sleep(GIT_COMMIT_DELAY)
+            if not self.git_commit_and_push():
+                logger.warning("Git commit failed, but scraping was successful")
+        else:
+            logger.info("Auto-commit is disabled")
+        return ok
+
+    def refresh_from_spreadsheet(self):
+        """Download the monthly spreadsheet and, if it changed, rebuild the data from it"""
         try:
             logger.info("=== Starting MyLotto scraper ===")
             
@@ -422,8 +461,8 @@ class MyLottoScraper:
                 logger.error("Failed to download Excel file")
                 return False
 
-            # MyLotto publishes monthly and this runs daily: skip the refresh and
-            # commit when the spreadsheet hasn't changed.
+            # MyLotto publishes monthly and this runs daily: skip the refresh
+            # when the spreadsheet hasn't changed.
             if EXCEL_FILE.exists() and filecmp.cmp(downloaded_file, EXCEL_FILE, shallow=False):
                 logger.info("Spreadsheet unchanged since the last run; nothing to do")
                 os.remove(downloaded_file)
@@ -436,18 +475,6 @@ class MyLottoScraper:
                 return False
             
             logger.info("=== Scraping completed successfully ===")
-            
-            # Auto-commit to GitHub if enabled
-            if ENABLE_AUTO_COMMIT:
-                logger.info(f"Waiting {GIT_COMMIT_DELAY} seconds before committing to GitHub...")
-                time.sleep(GIT_COMMIT_DELAY)
-                
-                if not self.git_commit_and_push():
-                    logger.warning("Git commit failed, but scraping was successful")
-                    # Don't return False - scraping itself was successful
-            else:
-                logger.info("Auto-commit is disabled")
-            
             return True
             
         except Exception as e:

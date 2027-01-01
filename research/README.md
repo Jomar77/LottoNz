@@ -19,9 +19,10 @@ The scraper needs Firefox. geckodriver is downloaded on the first run.
 
 | Path | What it does |
 |---|---|
-| `src/scrapers/mylotto_scraper.py` | Downloads the results spreadsheet from MyLotto with headless Firefox, saves it as `src/lotto-data/december.xlsx`, runs `scripts/refresh_data.py`, then commits and pushes the new data. |
+| `src/scrapers/mylotto_scraper.py` | Downloads the results spreadsheet from MyLotto with headless Firefox, saves it as `src/lotto-data/december.xlsx`, runs `scripts/refresh_data.py`, adds newer draws from MyLotto's results API (`refresh_data.py --recent`), then commits and pushes the new data. |
 | `src/scrapers/scheduler.py` | Wraps the scraper: records the last run in `last_run.json`, skips if a run isn't due, logs to `scraper.log`. |
-| `scripts/refresh_data.py` | Excel to `Frontend/public/results.json`, then `predictions.json`. `--predictions-only` skips the Excel step. |
+| `scripts/refresh_data.py` | Excel to `Frontend/public/results.json`, then `predictions.json`. `--predictions-only` skips the Excel step. `--recent` skips it too, and adds the draws since the newest one in `results.json`. |
+| `src/utils/recent_draws.py` | Gets those draws from the API behind mylotto.co.nz/results. The spreadsheet is only updated monthly. |
 | `src/core/prediction_engine.py` | The strategy engine behind the API's `/predict/strategies` endpoints and `predictions.json`. |
 | `src/core/decay_generator.py` | An experimental generator modelled on radioactive decay. `--help` lists its options. |
 | `scripts/null_experiment.py` | Checks whether hot, cold or frequency picks beat a random quick pick on past draws. They don't. |

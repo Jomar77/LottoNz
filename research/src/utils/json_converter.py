@@ -104,7 +104,12 @@ def excel_to_json():
     # Write to JSON file
     output_path = _resolve_results_output()
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    
+
+    # The spreadsheet is monthly; keep newer draws that recent_draws.py already added.
+    if results and output_path.exists():
+        current = json.loads(output_path.read_text(encoding='utf-8'))
+        results = [d for d in current if d['date'] > results[0]['date']] + results
+
     write_json_atomic(output_path, results)
     
     print(f"Successfully converted {len(results)} lottery results to {output_path}")
