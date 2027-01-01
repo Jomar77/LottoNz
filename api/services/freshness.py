@@ -2,9 +2,10 @@
 
 from datetime import date, datetime, timezone
 
-# MyLotto publishes the draw spreadsheet once a month, in the first week, so a
-# healthy file can be about five weeks behind. 40 days still catches a missed month.
-STALE_AFTER_DAYS = 40
+# Draws are on Wednesdays and Saturdays, and the daily refresh loads each one
+# within a day (#171). The longest healthy age is 5 days: a Saturday draw, until
+# Thursday's refresh loads Wednesday's. Same limit as Frontend/src/utils.ts.
+STALE_AFTER_DAYS = 5
 
 
 def data_freshness(draws: list[dict], today: date | None = None) -> dict:

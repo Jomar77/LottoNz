@@ -99,7 +99,7 @@ app.include_router(ask.router)
 def health() -> dict:
     """Returns `ok`, the number of draws loaded, and how old the newest draw is.
 
-    `stale` turns true once the newest draw is more than 40 days old. The status
+    `stale` turns true once the newest draw is more than 5 days old. The status
     stays 200 so container health checks don't restart the API over old data.
     """
     df, draws = get_data()

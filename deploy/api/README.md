@@ -136,5 +136,6 @@ crontab -e
 ```
 
 The scraper has only run on Windows so far, so watch the log after the first
-run. The morning after a draw, `/health` shows the new `draws_loaded`
-count and a newest draw under 40 days old, so `stale` is false.
+run. The morning after a draw, `/health` shows the new `draws_loaded` count and
+`latest_draw`, and `stale` is false. It turns true once the newest draw is over
+5 days old.

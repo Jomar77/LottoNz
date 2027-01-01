@@ -333,8 +333,9 @@ export function orderPredictionSets(sets: PredictionSet[]): PredictionSet[] {
 
 export type DataFreshness = 'fresh' | 'stale';
 
-// MyLotto publishes the draw file monthly; same 40-day limit as the API's /health.
-const STALE_AFTER_DAYS = 40;
+// Draws are on Wednesdays and Saturdays, so older than 5 days means one is missing.
+// Same limit as the API's /health (api/services/freshness.py).
+const STALE_AFTER_DAYS = 5;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 // `now` is injectable (defaults to the real current time) so callers get stable,
@@ -343,7 +344,7 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 export function getDataFreshness(latestDateIso: string, now: Date = new Date()): DataFreshness {
   const latest = new Date(latestDateIso);
   if (Number.isNaN(latest.getTime())) return 'stale';
-  const diffDays = (now.getTime() - latest.getTime()) / MS_PER_DAY;
+  const diffDays = Math.floor((now.getTime() - latest.getTime()) / MS_PER_DAY);
   return diffDays > STALE_AFTER_DAYS ? 'stale' : 'fresh';
 }
 
