@@ -24,6 +24,7 @@ ssh naczfam3@<prodesk>          # its Tailscale name or 100.x address
 STACK=~/stacks/lottonz
 cd "$STACK" && ls               # you should see docker-compose.yml (or compose.yaml)
 # STACK is lost when you log out: run the STACK= line again after reconnecting
+# the commands below say docker-compose.yml: if yours is compose.yaml, use that name instead
 mkdir -p "$STACK/models"
 ```
 
@@ -87,9 +88,17 @@ vim docker-compose.yml
    `LLM_*` and `ASK_*` lines to its `environment:`. Keep `ASK_ENABLED: "false"` for now.
    If `lottonz-api` has no `networks:` key yet, it is on `default`: write `networks: [default, data-lottonz]`
    (or the network cloudflared uses, such as `edge`), or the API drops off the tunnel.
-3. Under the top-level `networks:`, add `data-lottonz:` with `internal: true` and a free subnet
-   (see the `ipam` comment in the example). List the subnets in use first:
-   `docker network inspect $(docker network ls -q) -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}'`
+3. Under the top-level `networks:`, add the network with the subnet the firewall plan reserves for it (#33):
+
+   ```yaml
+     data-lottonz:
+       internal: true
+       ipam: { config: [{ subnet: 172.31.3.0/24 }] }
+   ```
+
+   Check nothing else uses that range first:
+   `docker network inspect $(docker network ls -q) -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep 172.31.3.`
+   must print nothing.
 4. Save and quit: `Esc`, then `:wq`.
 
 In the pasted `image:` line, replace `server-bXXXX` with `server-b13849` (a llama.cpp build checked on
@@ -138,7 +147,7 @@ docker compose port lottonz-api 8080
 - Each `probe` **passes** when it prints `Network is unreachable`, `Could not resolve host` or `timed out`.
 - It **fails** when it prints `Connection refused` (the packet got through), `Received HTTP/0.9` (an SSH banner) or a `< HTTP` line. If it prints anything else, or nothing, or `GW` says `no gateway found`, stop and look before going on.
 - `docker compose port` passes when it prints an error or `:0`, and fails when it prints a host and port such as `0.0.0.0:8080`. The rate limiter trusts `CF-Connecting-IP`, which is safe only while the API has no published port.
-- Confirm the host firewall covers the new subnet: `sudo ufw status verbose` or `sudo nft list ruleset | grep -A3 <subnet>`.
+- `echo $GW` shows `172.31.3.1`, and the host firewall covers the subnet: `sudo systemctl cat homelab-fw.service` and `sudo nft list ruleset | grep 172.31.3` (or `sudo iptables -S | grep 172.31.3`) show its rules. If no rule names it, add one the same way as for the other stack subnets before going on.
 
 **Undo:** nothing to undo. If any check fails, run `docker compose stop lottonz-llm` and stop here.
 
@@ -165,7 +174,7 @@ The pull timer recreates the API container when a new image is out, which would 
 ```bash
 sudo systemctl stop lottonz-pull.timer
 tmux new -s eval
-cd ~/stacks/lottonz          # tmux starts a fresh shell; use your stack folder if it differs
+STACK=~/stacks/lottonz; cd "$STACK"     # tmux starts a fresh shell
 docker compose exec -w /tmp lottonz-api sh -c "python -m api.build_dataset /tmp/eval && python -m api.eval_ask /tmp/eval/eval.jsonl"
 ```
 
@@ -210,7 +219,7 @@ Set `VITE_ASK_ENABLED=true` in Vercel and redeploy.
 ## Rollback at any point
 
 ```bash
-cd ~/stacks/lottonz && cp docker-compose.yml.bak-llm docker-compose.yml && docker compose up -d --remove-orphans
+cd "$STACK" && cp docker-compose.yml.bak-llm docker-compose.yml && docker compose up -d --remove-orphans
 ```
 
 When a new GGUF replaces this one, bump `LLM_MODEL_VERSION` so cached answers from the old model retire.
