@@ -49,6 +49,35 @@ describe('AskBox', () => {
     expect(items[0]).toHaveTextContent('first question');
   });
 
+  it('compares ranked numbers with chance', async () => {
+    const ask = vi.fn(async (): Promise<AskResult> => ({
+      ok: true, answer: '8 is the least drawn.', cached: false,
+      data: { tool: 'top_numbers', result: { order: 'least', draws_in_window: 1915, numbers: [{ number: 8, times_drawn: 261 }] } },
+    }));
+    render(<AskBox ask={ask} />);
+    await askAbout('least drawn?');
+    expect(await screen.findByText(/least drawn in 1915 draws \(about 287 each by chance\)/i)).toBeInTheDocument();
+  });
+
+  it('scrolls to a new answer, but not while the next question is being typed', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let resolve!: (r: AskResult) => void;
+    const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
+    render(<AskBox ask={ask} />);
+    await askAbout('first question');
+    resolve({ ok: true, answer: 'one', cached: true, data: null });
+    await screen.findByText('one');
+    expect(scroll).toHaveBeenCalledTimes(1);
+
+    await askAbout('second question');
+    await userEvent.type(screen.getByLabelText(/your question/i), ' and then');
+    resolve({ ok: true, answer: 'two', cached: true, data: null });
+    await screen.findByText('two');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    delete (Element.prototype as Partial<Element>).scrollIntoView;   // jsdom has none
+  });
+
   it('draws no numbers for a date window with no draws', async () => {
     const ask = vi.fn(async (): Promise<AskResult> => ({
       ok: true, answer: 'There were no draws then.', cached: false,

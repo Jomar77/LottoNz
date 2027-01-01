@@ -42,7 +42,7 @@ function App() {
             <Sparkles className="w-12 h-12 text-highlight-blue/60" />
           </h1>
           <p className="text-white text-lg">
-            {ASK_ENABLED ? 'Ask about any past draw, or pick numbers weighted by history' : 'Weighted number generation based on historical data'}
+            {ASK_ENABLED ? 'Ask about past draws, or pick numbers weighted by history' : 'Weighted number generation based on historical data'}
           </p>
         </div>
 

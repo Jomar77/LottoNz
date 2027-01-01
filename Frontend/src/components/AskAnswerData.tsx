@@ -1,8 +1,9 @@
 import type { AskData } from '../dataService';
+import { nzDate } from '../utils';
 
 const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
   <span
-    className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-base font-bold tabular-nums shadow-xs ${
+    className={`w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-full flex items-center justify-center text-sm sm:text-[1rem]/6 font-bold tabular-nums shadow-xs ${
       powerball ? 'bg-accent text-gray-900 border-2 border-white' : 'bg-base text-white'}`}
   >
     {powerball && <span className="sr-only">Powerball </span>}
@@ -10,8 +11,8 @@ const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
   </span>
 );
 
-const nzDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+/** How often each main number comes up by chance: 6 of 40 balls a draw. */
+const byChance = (draws: number) => Math.round(draws * 6 / 40);
 
 /** The numbers a tool looked up, drawn under the model's sentence. */
 export function AskAnswerData({ data }: { data: AskData }) {
@@ -21,8 +22,8 @@ export function AskAnswerData({ data }: { data: AskData }) {
       return (
         <div className={`${box} flex flex-col gap-3`}>
           {data.result.draws.map(d => (
-            <div key={d.date} className="flex items-center gap-2 flex-wrap">
-              <span className="w-24 text-gray-500">{nzDate(d.date)}</span>
+            <div key={d.date} className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <span className="w-full sm:w-24 text-gray-500">{nzDate(d.date)}</span>
               {d.numbers.map(n => <Ball key={n} n={n} />)}
               <Ball n={d.powerball} powerball />
             </div>
@@ -48,7 +49,7 @@ export function AskAnswerData({ data }: { data: AskData }) {
     case 'top_numbers':
       return (
         <div className={box}>
-          <p className="mb-2 text-gray-500">{data.result.order === 'least' ? 'Least' : 'Most'} drawn in {data.result.draws_in_window} draws</p>
+          <p className="mb-2 text-gray-500">{data.result.order === 'least' ? 'Least' : 'Most'} drawn in {data.result.draws_in_window} draws (about {byChance(data.result.draws_in_window)} each by chance)</p>
           <div className="flex gap-3 flex-wrap">
             {data.result.numbers.map(x => (
               <div key={x.number} className="flex flex-col items-center gap-1">
