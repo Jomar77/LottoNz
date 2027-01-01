@@ -134,6 +134,11 @@ describe('AskBox', () => {
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('shows a plain sentence when no draws came back', () => {
+    const { container } = render(<AskAnswerData answer="No draws yet." data={{ tool: 'latest_draws', result: { draws: [] } }} />);
+    expect(container.firstElementChild).toBe(screen.getByText('No draws yet.'));
+  });
+
   it('keeps a next question typed while the answer is on its way', async () => {
     let resolve!: (r: AskResult) => void;
     const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
