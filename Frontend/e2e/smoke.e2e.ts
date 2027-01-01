@@ -123,3 +123,20 @@ test('keyboard order follows the screen from top to bottom', async ({ page }) =>
     }
   }
 });
+
+test('footer text and selected buttons use solid, readable colours', async ({ page }) => {
+  await open(page);
+  // Axe can't measure text on the page gradient, so the footer needs its own solid background.
+  await expect(page.locator('footer')).toHaveCSS('background-color', 'rgb(60, 45, 102)');
+  for (const tab of ['Bell Curve', 'Strategies']) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    await page.mouse.move(0, 0);
+    const toggles = page.locator('[role=group] button[aria-pressed=true]');
+    await expect(toggles).toHaveCount(4);
+    for (const button of await toggles.all()) await expect(button).toHaveCSS('background-color', 'rgb(60, 45, 102)');
+  }
+  const ticks = page.locator('button[aria-pressed=true] > span[aria-hidden=true]');
+  await page.getByRole('button', { name: /Least drawn/ }).click();
+  await expect(ticks).toHaveCount(2);
+  for (const tick of await ticks.all()) await expect(tick).toHaveCSS('background-color', 'rgb(60, 45, 102)');
+});
