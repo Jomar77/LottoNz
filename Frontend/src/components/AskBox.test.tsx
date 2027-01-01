@@ -152,15 +152,23 @@ describe('AskBox', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/question limit/i);
   });
 
-  it('hides itself after three unavailable answers in a row', async () => {
-    const ask = vi.fn(async (): Promise<AskResult> => ({ ok: false, kind: 'unavailable', message: 'off' }));
+  it('keeps the box and earlier answers after three unavailable replies in a row, and can ask again', async () => {
+    const down: AskResult = { ok: false, kind: 'unavailable', message: 'The assistant is unavailable right now.' };
+    const ask = vi.fn(async (): Promise<AskResult> => down)
+      .mockResolvedValueOnce({ ok: true, answer: 'an earlier answer', cached: false, data: null });
     render(<AskBox ask={ask} />);
-    for (let i = 0; i < 2; i++) {
+    await askAbout();
+    await screen.findByText('an earlier answer');
+    for (let i = 0; i < 3; i++) {
       await askAbout(' again');
-      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable right now/i);
     }
-    await askAbout(' again');
-    await waitFor(() => expect(screen.queryByLabelText(/ask the draws/i)).not.toBeInTheDocument());
+    expect(screen.getByText('an earlier answer')).toBeInTheDocument();
+
+    ask.mockResolvedValueOnce({ ok: true, answer: 'back again', cached: false, data: null });
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText('back again')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('asks an example question in one tap', async () => {

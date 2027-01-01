@@ -5,7 +5,6 @@ import { AskAnswerData } from './AskAnswerData';
 
 const MAX_LEN = 200;
 const TIMEOUT_MS = 60_000;
-const HIDE_AFTER_UNAVAILABLE = 3;
 
 // One per tool the model was trained on; the first three are warmed in the API cache.
 export const EXAMPLES = [
@@ -25,16 +24,12 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
   const [loading, setLoading] = useState(false);
   const [turns, setTurns] = useState<{ id: number; q: string; answer: string; data: AskData | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const unavailableInARow = useRef(0);
-  const [hidden, setHidden] = useState(false);
 
   const newest = useRef<HTMLLIElement>(null);
   useEffect(() => {
     // Older answers can push it off screen. Don't move the page under someone typing their next question.
     if (turns.length && !question) newest.current?.scrollIntoView?.({ block: 'nearest' });
   }, [turns]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (hidden) return null;
 
   const run = async (raw: string) => {
     const q = raw.trim();
@@ -47,18 +42,10 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
     clearTimeout(timer);
     setLoading(false);
     if (result.ok) {
-      unavailableInARow.current = 0;
       // ponytail: each question goes to the model on its own (trained single-turn); this is a transcript, not memory
       setTurns(t => [...t, { id: (t[t.length - 1]?.id ?? 0) + 1, q, answer: result.answer, data: result.data }].slice(-10));
       setQuestion(cur => (cur.trim() === q ? '' : cur));   // keep a next question typed while waiting
       return;
-    }
-    if (result.kind === 'unavailable') {
-      unavailableInARow.current += 1;
-      if (unavailableInARow.current >= HIDE_AFTER_UNAVAILABLE) {
-        setHidden(true);
-        return;
-      }
     }
     setError(result.message);
   };
