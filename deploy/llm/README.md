@@ -113,6 +113,12 @@ Under `services:`, after the `lottonz-api` block, add the `lottonz-llm` block be
     mem_limit: 3g
     cpus: 3
     pids_limit: 256
+    healthcheck:   # the image's own check looks at port 8080; this server listens on 8081
+      test: [ "CMD", "curl", "-fsS", "http://localhost:8081/health" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 ```
 
 `server-b13849` is a llama.cpp build checked on 1 Jan 2027 (linux/amd64). Keep a fixed tag, never
@@ -159,7 +165,7 @@ docker compose up -d lottonz-llm lottonz-api    # recreates the API with the new
 **Check:**
 
 ```bash
-docker compose ps                                   # lottonz-llm and lottonz-api Up (api healthy)
+docker compose ps                                   # lottonz-llm and lottonz-api Up (healthy) after about a minute
 docker compose logs --tail 20 lottonz-llm           # ends with the server listening on port 8081
 docker compose exec lottonz-api python -c "import urllib.request; print(urllib.request.urlopen('http://lottonz-llm:8081/health', timeout=10).read())"
 docker compose exec lottonz-api grep -c LLM_API_KEY /app/api/services/ask.py   # 1: the image sends the key

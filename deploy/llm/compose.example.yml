@@ -36,6 +36,12 @@ services:
     mem_limit: 3g
     cpus: 3
     pids_limit: 256
+    healthcheck:   # the image's own check looks at port 8080; this server listens on 8081
+      test: [ "CMD", "curl", "-fsS", "http://localhost:8081/health" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
 networks:
   edge: { external: true }
