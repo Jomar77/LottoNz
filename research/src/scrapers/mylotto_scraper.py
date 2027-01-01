@@ -59,6 +59,8 @@ RESULTS_JSON = REPO_DIR / 'Frontend' / 'public' / 'results.json'
 # refresh_data.py also rewrites these; commit them so the clone stays clean for `git pull --rebase`.
 PREDICTIONS_JSON = REPO_DIR / 'Frontend' / 'public' / 'predictions.json'
 SITEMAP_XML = REPO_DIR / 'Frontend' / 'public' / 'sitemap.xml'
+# Tracked files a refresh rewrites (december.xlsx itself is gitignored).
+OUTPUT_FILES = [f.relative_to(REPO_DIR).as_posix() for f in (RESULTS_JSON, PREDICTIONS_JSON, SITEMAP_XML)]
 
 
 class MyLottoScraper:
@@ -294,6 +296,13 @@ class MyLottoScraper:
             logger.error(f"Error moving/converting file: {e}")
             return False
     
+    def undo_failed_refresh(self):
+        """Put the clone back as it was, so the next run retries this spreadsheet
+        instead of skipping it as unchanged, and `git pull --rebase` still works."""
+        EXCEL_FILE.unlink(missing_ok=True)
+        subprocess.run(['git', 'checkout', '--', *OUTPUT_FILES], cwd=str(REPO_DIR),
+                       capture_output=True, text=True)
+
     def git_commit_and_push(self):
         """Commit and push changes to GitHub repository"""
         try:
@@ -318,12 +327,7 @@ class MyLottoScraper:
             logger.info(f"Changes detected:\n{result.stdout}")
             
             # Add the updated files
-            files_to_add = [
-                'research/src/lotto-data/december.xlsx',
-                RESULTS_JSON.relative_to(REPO_DIR).as_posix(),
-                PREDICTIONS_JSON.relative_to(REPO_DIR).as_posix(),
-                SITEMAP_XML.relative_to(REPO_DIR).as_posix(),
-            ]
+            files_to_add = OUTPUT_FILES
             
             for file in files_to_add:
                 file_path = REPO_DIR / file
@@ -428,6 +432,7 @@ class MyLottoScraper:
             # Move and convert the file
             if not self.move_and_convert_file(downloaded_file):
                 logger.error("Failed to convert file to JSON")
+                self.undo_failed_refresh()
                 return False
             
             logger.info("=== Scraping completed successfully ===")
