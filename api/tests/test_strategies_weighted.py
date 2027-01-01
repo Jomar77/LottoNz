@@ -42,7 +42,7 @@ def test_strategies_weighted_response_shape(client):
     assert set(s.keys()) >= {"id", "strategy", "main_numbers", "powerball", "rationale", "constraint_satisfied"}
     assert len(s["main_numbers"]) == 6
     assert all(1 <= n <= 40 for n in s["main_numbers"])
-    assert 1 <= s["powerball"] <= 10
+    assert 1 <= s["powerball"] <= 14
     assert isinstance(s["constraint_satisfied"], bool)
 
 

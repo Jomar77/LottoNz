@@ -4,7 +4,7 @@ import pandas as pd
 
 from api.deps import get_data
 
-MAX_BALL, MAX_PB = 40, 10
+MAX_BALL, MAX_PB = 40, 14  # 14 Powerballs since the 16 Sep 2026 draw
 
 
 def _window(date_from: str | None, date_to: str | None) -> pd.DataFrame:

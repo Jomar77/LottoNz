@@ -121,7 +121,7 @@ def test_generated_at_must_be_iso_utc():
 
 def test_out_of_range_powerball_fails():
     doc = canonical_document()
-    doc["sets"][0]["powerball"] = 11
+    doc["sets"][0]["powerball"] = 15
     assert validate_predictions_document(doc) != []
 
     doc2 = canonical_document()

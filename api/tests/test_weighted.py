@@ -32,7 +32,7 @@ def test_weighted_ticket_shape(client):
     assert set(ticket.keys()) >= {"main_numbers", "powerball", "spread", "lean", "has_consecutive"}
     assert len(ticket["main_numbers"]) == 6
     assert all(1 <= n <= 40 for n in ticket["main_numbers"])
-    assert 1 <= ticket["powerball"] <= 10
+    assert 1 <= ticket["powerball"] <= 14
 
 
 def test_weighted_lean_left(client):

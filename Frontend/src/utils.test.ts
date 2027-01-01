@@ -48,9 +48,10 @@ describe('validatePredictionSet', () => {
     expect(validatePredictionSet({ ...validSet, main_numbers: [35, 5, 7, 11, 28, 2] })).toBe(false);
   });
 
-  it('rejects powerball out of 1-10', () => {
+  it('rejects powerball out of 1-14', () => {
     expect(validatePredictionSet({ ...validSet, powerball: 0 })).toBe(false);
-    expect(validatePredictionSet({ ...validSet, powerball: 11 })).toBe(false);
+    expect(validatePredictionSet({ ...validSet, powerball: 15 })).toBe(false);
+    expect(validatePredictionSet({ ...validSet, powerball: 14 })).toBe(true);
   });
 });
 
@@ -173,7 +174,7 @@ describe('generateNumbers fallback', () => {
     expect(numbers).toHaveLength(6);
     expect(new Set(numbers).size).toBe(6);
     expect(numbers.every((n) => Number.isInteger(n) && n >= 1 && n <= 40)).toBe(true);
-    expect(powerball >= 1 && powerball <= 10).toBe(true);
+    expect(powerball >= 1 && powerball <= 14).toBe(true);
     vi.unstubAllGlobals();
   });
 });

@@ -29,7 +29,8 @@ DATA_PATH = REPO_ROOT / "Frontend" / "public" / "results.json"
 OUTPUT_PATH = REPO_ROOT / "Frontend" / "public" / "predictions.json"
 
 MAIN_MIN, MAIN_MAX = 1, 40
-POWERBALL_MIN, POWERBALL_MAX = 1, 10
+# Lotto NZ went from 10 to 14 Powerballs with the 16 Sep 2026 draw.
+POWERBALL_MIN, POWERBALL_MAX = 1, 14
 NUMBERS_PER_DRAW = 6
 
 LEFT_RANGE = (1, 20)
@@ -322,7 +323,7 @@ def generate_lean_set(
 # B11 — Powerball selection (hot/cold/cluster/balanced, seeded)
 # ---------------------------------------------------------------------------
 def _pb_frequencies(df: pd.DataFrame) -> dict[int, int]:
-    """Zero-filled powerball frequency over all 10 possible values (1..10)."""
+    """Zero-filled powerball frequency over every possible value (1..POWERBALL_MAX)."""
     freqs = {i: 0 for i in range(POWERBALL_MIN, POWERBALL_MAX + 1)}
     for pb in df["powerball"]:
         freqs[int(pb)] += 1
@@ -351,7 +352,7 @@ def select_powerball(
     rng=None,
     window: int = 30,
 ) -> int:
-    """Select a powerball (1-10) using the given strategy.
+    """Select a powerball (1-14) using the given strategy.
 
     ``strategy`` is one of:
     - ``"hot"``: most frequent in recent ``window`` draws (not overall, per contract).

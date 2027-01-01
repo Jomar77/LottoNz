@@ -372,15 +372,15 @@ def test_pb_hot():
     df = pe.to_dataframe(_build_pb_fixture())
     pb = pe.select_powerball(df, strategy="hot", window=10)
     assert pb == 3  # most frequent in recent 10
-    assert 1 <= pb <= 10
+    assert 1 <= pb <= 14
 
 
 def test_pb_cold():
     df = pe.to_dataframe(_build_pb_fixture())
     pb = pe.select_powerball(df, strategy="cold")
-    assert 1 <= pb <= 10
-    # PB 9 and 10 never appear in this fixture -> should be one of them
-    freqs = {i: 0 for i in range(1, 11)}
+    assert 1 <= pb <= 14
+    # PBs 9-14 never appear in this fixture -> should be one of them
+    freqs = {i: 0 for i in range(1, 15)}
     for d in _build_pb_fixture():
         freqs[d["powerball"]] += 1
     assert freqs[pb] == min(freqs.values())
@@ -389,7 +389,7 @@ def test_pb_cold():
 def test_pb_cluster():
     df = pe.to_dataframe(_build_pb_fixture())
     pb = pe.select_powerball(df, strategy="cluster")
-    assert 1 <= pb <= 10
+    assert 1 <= pb <= 14
 
 
 def test_pb_balanced_seeded():
@@ -456,7 +456,7 @@ def test_generate_sets_count_and_strategies():
         assert len(set(s["main"])) == 6
         assert s["main"] == sorted(s["main"])
         assert all(1 <= n <= 40 for n in s["main"])
-        assert 1 <= s["pb"] <= 10
+        assert 1 <= s["pb"] <= 14
 
 
 def test_pipeline_deterministic():
@@ -546,7 +546,7 @@ def test_validate_output_catches_errors():
 
     # Out-of-range PB
     bad = copy.deepcopy(doc)
-    bad["sets"][0]["powerball"] = 11
+    bad["sets"][0]["powerball"] = 15
     assert pe.validate_output(bad) != []
 
     # Unsorted mains
@@ -581,3 +581,15 @@ def test_run_is_deterministic_with_seed(tmp_path):
     pe.generate_predictions_file(src_data, out1, seed=42, generated_at=ts)
     pe.generate_predictions_file(src_data, out2, seed=42, generated_at=ts)
     assert out1.read_bytes() == out2.read_bytes()
+
+
+def test_powerballs_11_to_14_since_sep_2026():
+    """Lotto NZ has 14 Powerballs since 16 Sep 2026; those draws must not crash any strategy."""
+    draws = _build_pb_fixture() + [
+        {"date": "2026-09-16", "numbers": [4, 9, 15, 22, 31, 38], "powerball": 11},
+        {"date": "2026-09-19", "numbers": [1, 2, 3, 4, 5, 6], "powerball": 14},
+    ]
+    df = pe.to_dataframe(draws)
+    assert set(pe._pb_frequencies(df)) == set(range(1, 15))
+    for strategy in ("hot", "cold", "cluster"):
+        assert 1 <= pe.select_powerball(df, strategy=strategy) <= 14
