@@ -74,6 +74,9 @@ const features = {
     };
     const turns = page.getByRole('list', { name: 'Questions and answers' }).getByRole('listitem');
 
+    // The newest answer comes first.
+    const newest = turns.nth(0);
+
     // [example, what its card must say, worked out from results.json]
     const cases = [
       ['What was the latest draw?', text => {
@@ -83,6 +86,11 @@ const features = {
       ['How often has 7 come up since 2024?', text => {
         check(text.includes(`${sevens.length} times in ${since.length} draws`), `card says ${sevens.length} times in ${since.length} draws`);
         checkChance(text, since.length);
+        const range = text.match(/(Within|Below|Above) the (?:normal range for luck,|usual) (\d+) to (\d+)/);
+        check(range, 'card says how the count compares with luck');
+        const [low, high] = [Number(range[2]), Number(range[3])];
+        check(low < since.length * 6 / 40 && since.length * 6 / 40 < high, `${low} to ${high} holds the count expected by chance`);
+        check(range[1] === (sevens.length < low ? 'Below' : sevens.length > high ? 'Above' : 'Within'), `"${range[0]}" is right for ${sevens.length}`);
         check(text.includes(`Last drawn ${nzDate(sevens[0].date)}`), `card says last drawn ${nzDate(sevens[0].date)}`);
       }],
       ['What are the 5 least drawn numbers?', text => {
@@ -91,22 +99,23 @@ const features = {
         const shown = [...text.matchAll(/(\d+) (\d+)×/g)].map(m => [Number(m[1]), Number(m[2])]);
         check(shown.length === 5 && new Set(shown.map(s => s[0])).size === 5, 'card shows 5 numbers');
         for (const [n, c] of shown) check(counts[n - 1] === c, `${n} was drawn ${counts[n - 1]} times, card says ${c}`);
+        check(text.includes('Some numbers always come out lowest, even in a fair lottery'), 'card says a lowest number is normal');
         check(shown.map(s => s[1]).join() === [...counts].sort((a, b) => a - b).slice(0, 5).join(), 'they are the 5 lowest counts');
       }],
       ['Was 3 11 19 25 33 40 ever drawn?', text => {
-        const want = comboHits.length ? `Drawn as a full set on ${comboHits.map(d => nzDate(d.date)).join(', ')}` : 'Never drawn as a full set of six';
+        const want = comboHits.length ? `As a full set on ${comboHits.map(d => nzDate(d.date)).join(', ')}` : 'Never drawn';
         check(text.includes(want), want);
       }],
     ];
-    for (const [i, [q, checkCard]] of cases.entries()) {
+    for (const [q, checkCard] of cases) {
       let looking = false;
       const seen = visible(page.getByText(/Looking it up/), 'status').then(() => { looking = true; }, () => {});
       const r = await ask(page, q, 'example');
       if (!r.body.cached) { await seen; check(looking, 'page said "Looking it up" while waiting'); }   // a cached reply is too quick to see
       check(r.status === 200 && r.body.data, `API answered "${q}" with data`);
-      await visible(turns.nth(i).getByText(r.body.answer, { exact: true }), `answer to "${q}"`);
-      // The card is everything after the question and the sentence.
-      const card = (await turns.nth(i).innerText()).replace(q, '').replace(r.body.answer, '').replace(/\s+/g, ' ').trim();
+      await visible(newest.getByText(r.body.answer, { exact: true }), `answer to "${q}"`);
+      // The card is everything but the question and the sentence.
+      const card = (await newest.innerText()).replace(q, '').replace(r.body.answer, '').replace(/\s+/g, ' ').trim();
       log(`tap "${q}"`, `cached=${r.body.cached} card: ${card}`);
       checkCard(card);
       net.push(r);
@@ -114,38 +123,42 @@ const features = {
     check(await turns.count() === 4, 'all 4 answers stay on the page');
 
     const again = await ask(page, 'how often has 7 come up since 2024', 'enter');
-    await visible(turns.nth(4), 'fifth answer');
+    await visible(turns.nth(4), 'five answers');
+    check((await newest.innerText()).includes('how often has 7 come up since 2024'), 'the newest answer is first');
     log('type the same question without capitals or ?, press Enter', `cached=${again.body.cached}`);
     check(again.body.cached === true, 'repeat question came from the cache');
 
     const guess = await ask(page, 'Which numbers will win on Saturday?', 'button');
-    await visible(turns.nth(5), 'sixth answer');
-    const text = (await turns.nth(5).innerText()).replace(/\s+/g, ' ').trim();
+    await visible(turns.nth(5), 'six answers');
+    const text = (await newest.innerText()).replace(/\s+/g, ' ').trim();
     log('type a prediction question, press Ask', text);
-    check(guess.body.data === null && text.endsWith(guess.body.answer), 'answer without a lookup shows no card');
+    check(guess.body.data === null && text === `Which numbers will win on Saturday? ${guess.body.answer}`, 'answer without a lookup shows no card');
     check(await page.getByRole('textbox', { name: 'Your question about past draws' }).inputValue() === '', 'box is cleared after an answer');
   },
 
   async 'ask-down'(page, log) {
     const box = page.getByRole('region', { name: 'Ask the draws' });
+    const unavailable = box.getByRole('alert').getByText('The assistant is unavailable right now.');
+    const first = await ask(page, 'What was the latest draw?', 'example');
+    await visible(box.getByText(first.body.answer, { exact: true }), 'an answer before the model fails');
     const q = 'Is the model down?';
     for (const n of [1, 2, 3]) {
       const r = await ask(page, q, 'button');
       check(r.status === 503, `API answered 503, got ${r.status} ${JSON.stringify(r.body)}`);
-      if (n < 3) {
-        await visible(box.getByRole('alert').getByText('The assistant is unavailable right now.'), 'unavailable message');
-        check(await box.getByRole('textbox').inputValue() === q, 'question stays in the box');
-        log(`failure ${n}`, 'message shown, question kept');
-      }
+      await visible(unavailable, 'unavailable message');
+      check(await box.getByRole('textbox').inputValue() === q, 'question stays in the box');
+      check(await box.getByText(first.body.answer, { exact: true }).isVisible(), 'earlier answer stays');
+      log(`failure ${n}`, 'message shown, question and earlier answer kept');
     }
-    await box.waitFor({ state: 'hidden', timeout: TIMEOUT });
-    await visible(page.getByRole('heading', { name: 'Latest Result' }), 'Latest Result heading');
-    log('failure 3', 'Ask box hidden, rest of the page still there');
+    await ask(page, 'How often has 7 come up since 2024?', 'example');
+    await unavailable.waitFor({ state: 'detached', timeout: TIMEOUT });
+    await visible(box.getByRole('listitem').nth(1), 'two answers');
+    log('ask again once the model answers', 'message gone, two answers');
   },
 
   // Needs a run launched with VERIFY_ASK=off.
   async 'ask-off'(page, log) {
-    const n = await page.getByText('Ask the draws').count();
+    const n = await page.getByRole('region', { name: 'Ask the draws' }).count();
     log('open the page', `${n} Ask boxes`);
     check(n === 0, 'no Ask box (was this run launched with VERIFY_ASK=off?)');
     await visible(page.getByText('Weighted number generation based on historical data'), 'tagline without Ask');
