@@ -15,7 +15,7 @@ services:
       ASK_WARM_HOURS: "1-6"              # container local time; set TZ if it isn't NZ
 
   lottonz-llm:
-    image: ghcr.io/ggml-org/llama.cpp:server-b13849   # pinned build (checked 1 Jan 2027); never :latest on an unattended box
+    image: ghcr.io/ggml-org/llama.cpp:server-bXXXX   # pin a build tag; never :latest on an unattended box
     command: >
       -m /models/lottonz-q4_k_m.gguf --alias lottonz
       --host 0.0.0.0 --port 8081

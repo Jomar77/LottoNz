@@ -92,7 +92,8 @@ vim docker-compose.yml
    `docker network inspect $(docker network ls -q) -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}'`
 4. Save and quit: `Esc`, then `:wq`.
 
-The image tag in the example is a pinned llama.cpp build. Keep a fixed tag, never `:latest`.
+In the pasted `image:` line, replace `server-bXXXX` with `server-b13849` (a llama.cpp build checked on
+1 Jan 2027, linux/amd64). Keep a fixed tag, never `:latest`.
 
 **Check:** `docker compose config --quiet && echo OK` prints `OK`. An error names the line: fix it
 in vim (indent with spaces, not tabs). **Undo:** step 2's undo.
@@ -122,18 +123,20 @@ The model's network must reach nothing but `lottonz-api`: not the internet, the 
 the box itself.
 
 ```bash
-NET=$(docker network ls --format '{{.Name}}' | grep data-lottonz)
-GW=$(docker network inspect "$NET" -f '{{(index .IPAM.Config 0).Gateway}}')
-docker run --rm --network "$NET" curlimages/curl -sS -m 5 https://example.com         # internet
-docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$(ip route | awk '/default/ {print $3; exit}')   # LAN router
-docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$(tailscale ip -4)   # tailnet (this box's 100.x address)
-docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$GW:22               # the box itself
+NET=$(docker network ls --format '{{.Name}}' | grep -x '.*_data-lottonz' | head -1); echo "$NET"
+GW=$(docker network inspect "$NET" -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}'); echo "${GW:-no gateway found}"
+probe() { docker run --rm --network "$NET" curlimages/curl -sv -m 5 "$1" 2>&1 \
+          | grep -iE 'unreachable|refused|resolve|timed out|HTTP/0.9|^< HTTP' | head -1; }
+probe https://example.com                                          # internet
+probe http://$(ip route | awk '/default/ {print $3; exit}')        # LAN router
+probe http://$(tailscale ip -4)                                    # tailnet (this box's 100.x address)
+probe http://$GW:22                                                # the box itself
 docker compose port lottonz-api 8080
 ```
 
 **Check:**
-- Each `curl` **passes** when it prints `Could not resolve host`, `Network is unreachable`, `Failed to connect ... after` a timeout, or `timed out`.
-- It **fails** on `Connection refused`, any HTTP reply or an SSH banner: that means the packet got through.
+- Each `probe` **passes** when it prints `Network is unreachable`, `Could not resolve host` or `timed out`.
+- It **fails** when it prints `Connection refused` (the packet got through), `Received HTTP/0.9` (an SSH banner) or a `< HTTP` line. If it prints nothing, or `GW` says `no gateway found`, stop and look before going on.
 - `docker compose port` passes when it prints an error or `:0`, and fails when it prints a host and port such as `0.0.0.0:8080`. The rate limiter trusts `CF-Connecting-IP`, which is safe only while the API has no published port.
 - Confirm the host firewall covers the new subnet: `sudo ufw status verbose` or `sudo nft list ruleset | grep -A3 <subnet>`.
 
