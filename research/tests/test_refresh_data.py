@@ -346,3 +346,39 @@ def test_scraper_waits_past_firefox_empty_placeholder(tmp_path, monkeypatch):
 
     assert scraper.wait_for_download() == str(final)
     assert calls["n"] == 2
+
+
+def test_failed_refresh_is_undone_so_the_next_run_retries(tmp_path, monkeypatch):
+    """A refresh that fails must not leave december.xlsx behind (the next run would skip it
+    as unchanged) or modified outputs (the next `git pull --rebase` would refuse)."""
+    import sys
+
+    scraper_dir = str(Path(__file__).resolve().parents[1] / "src" / "scrapers")
+    if scraper_dir not in sys.path:
+        sys.path.insert(0, scraper_dir)
+    import mylotto_scraper
+
+    excel = tmp_path / "december.xlsx"
+    monkeypatch.setattr(mylotto_scraper, "EXCEL_FILE", excel)
+    downloaded = tmp_path / "download.xlsx"
+    downloaded.write_bytes(b"new month")
+
+    scraper = mylotto_scraper.MyLottoScraper.__new__(mylotto_scraper.MyLottoScraper)
+    scraper.driver = None
+    scraper.setup_driver = lambda: True
+    scraper.fetch_page = lambda url: True
+    scraper.find_and_click_draw_results_link = lambda: True
+    scraper.wait_for_download = lambda: str(downloaded)
+
+    def failing_refresh(path):
+        excel.write_bytes(Path(path).read_bytes())  # moved into place, then refresh fails
+        return False
+
+    scraper.move_and_convert_file = failing_refresh
+    calls = []
+    with patch("subprocess.run", side_effect=lambda cmd, **kw: calls.append(cmd) or MagicMock(returncode=0)):
+        assert scraper.scrape() is False
+
+    assert not excel.exists()
+    assert calls == [["git", "checkout", "--", *mylotto_scraper.OUTPUT_FILES]]
+    assert "Frontend/public/results.json" in mylotto_scraper.OUTPUT_FILES
