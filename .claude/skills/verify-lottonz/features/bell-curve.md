@@ -12,7 +12,7 @@ The default engine. The visitor picks how many tickets they want (1-20) and the 
 ## How to get to it (user POV)
 
 - Open the site; `Bell Curve` is pressed by default in the `Generation engine` group.
-- Desktop: the `+` / `−` buttons or the number box in the left card. Phone: `Edit`, then the picker.
+- Desktop: the `+` / `−` buttons or the number box in the generator card. Phone: `Edit`, then the picker.
 
 ## Driving it with drive.sh
 
