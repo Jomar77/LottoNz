@@ -26,7 +26,7 @@ services:
       --host 0.0.0.0 --port 8081
       -c 4096 -np 1 -t 3 --jinja --no-webui --cache-reuse 256
     environment:
-      LLAMA_API_KEY: ${LLM_API_KEY}
+      LLAMA_API_KEY: ${LLM_API_KEY:?set LLM_API_KEY in .env}
     volumes: [ "./models:/models:ro" ]
     networks: [edge]
     read_only: true

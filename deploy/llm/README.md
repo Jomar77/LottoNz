@@ -90,7 +90,7 @@ vim docker-compose.yml
 ```
 
 Under `services:`, after the `lottonz-api` block, add the `lottonz-llm` block below. Leave
-`lottonz-api` and `networks:` exactly as they are. In vim: go to the line after `pids_limit: 256`, then
+`lottonz-api` and `networks:` exactly as they are. In vim: go to the `pids_limit: 256` line, then
 `:set paste`, `o`, paste, `Esc`, `:wq`. Indent with spaces.
 
 ```yaml
@@ -103,7 +103,7 @@ Under `services:`, after the `lottonz-api` block, add the `lottonz-llm` block be
       --host 0.0.0.0 --port 8081
       -c 4096 -np 1 -t 3 --jinja --no-webui --cache-reuse 256
     environment:
-      LLAMA_API_KEY: ${LLM_API_KEY}
+      LLAMA_API_KEY: ${LLM_API_KEY:?set LLM_API_KEY in .env}
     volumes: [ "./models:/models:ro" ]
     networks: [edge]
     read_only: true
@@ -118,14 +118,13 @@ Under `services:`, after the `lottonz-api` block, add the `lottonz-llm` block be
 `server-b13849` is a llama.cpp build checked on 1 Jan 2027 (linux/amd64). Keep a fixed tag, never
 `:latest`. `cpus: 3` and `-t 3` leave one of the ProDesk's four cores for every other app.
 
-Then the settings, in the stack's existing `.env`. First make a key:
+Then the settings, in the stack's existing `.env`:
 
 ```bash
-openssl rand -hex 32
 vim .env
 ```
 
-`G` goes to the last line, `o` opens a new one. Paste these, put the key after `LLM_API_KEY=`, `Esc`, `:wq`:
+`G` goes to the last line, `o` opens a new one. Paste these, `Esc`, `:wq`:
 
 ```bash
 LLM_URL=http://lottonz-llm:8081/v1
@@ -139,11 +138,15 @@ ASK_WARM_HOURS=1-6
 ```
 
 Keep `ASK_ENABLED=false` until step 7. `ASK_WARM_HOURS` is the container's clock (UTC unless you set `TZ`).
-Bump `LLM_MODEL_VERSION` whenever a new GGUF replaces this one, so cached answers retire. Then
-`chmod 600 .env`.
+Bump `LLM_MODEL_VERSION` whenever a new GGUF replaces this one, so cached answers retire. Then fill in
+the key without it showing on screen, and keep the file private:
+
+```bash
+sed -i "s/^LLM_API_KEY=$/LLM_API_KEY=$(openssl rand -hex 32)/" .env && chmod 600 .env
+```
 
 **Check:** `docker compose config --quiet && echo OK` prints `OK`, and
-`docker compose config | grep -c LLAMA_API_KEY` prints `1` (the key reached the model service).
+`docker compose config | grep -cE 'LLAMA_API_KEY: "?[0-9a-f]{64}'` prints `1` (the key reached the model service; an empty key makes `config` stop with `set LLM_API_KEY in .env`).
 **Undo:** step 2's undo.
 
 ## 4. Start it
@@ -184,7 +187,7 @@ docker port lottonz-api
 ```
 
 **Check:**
-- The first `curl` (no key) prints `401`. The second (with the key) prints `200`. (`/health` and `/v1/models` answer without a key by design; they don't run the model.)
+- The first `curl` (no key) prints `401`. The second (with the key) prints `200`. (`/health` answers without a key by design; it doesn't run the model.)
 - Both `docker port` lines print nothing: no host port is published.
 - The tunnel config has no hostname for the model: `grep -n lottonz-llm ~/stacks/edge/cloudflared/config.yml` prints nothing.
 
