@@ -1,4 +1,12 @@
-# Serving the model next to the API
+# Serving the model on the ProDesk
+
+Step by step for the ProDesk (Ubuntu 24.04, no desktop, user `naczfam3`, reached over Tailscale SSH).
+Every step has a **Check** (what you should see) and an **Undo**. Edits use `vim`.
+
+The LottoNz stack folder is `~/stacks/lottonz`, the folder `lottonz-pull.service` runs in. If yours
+differs, change `STACK` below.
+
+## Why these server flags
 
 | Flag | Why |
 |---|---|
@@ -9,26 +17,179 @@
 | `--cache-reuse 256` | Reuses the processed system prompt and tools between requests |
 | `--no-webui` | No built-in chat page to expose by accident |
 
-## Steps
+## 0. Set up your shell on the box
 
-1. **Copy the model** (#33). `sha256sum lottonz-q4_k_m.gguf` on the training side, copy it to
-   `models/` in the stack folder, and check the hash matches on the server.
-2. **Add the services** from `compose.example.yml` (#33), with `ASK_ENABLED: "false"`.
-3. **Check isolation** (#34). From a throwaway container on `data-lottonz`: no internet, no LAN,
-   no tailnet. Confirm the host firewall rules cover the new subnet.
-4. **Measure speed** (#35). From inside `lottonz-api`, post one chat request to
-   `http://lottonz-llm:8081/v1/chat/completions` and read `timings` (`prompt_per_second`,
-   `predicted_per_second`). Then run `python -m api.eval_ask eval/eval.jsonl` from inside
-   `lottonz-api`; that latency line is the one that counts (median under 20 s).
-5. **Switch on.** Set `ASK_ENABLED: "true"` and `docker compose up -d lottonz-api`.
-6. **Edge cache** (#37). Cloudflare Cache Rule: the API hostname and path starts with `/ask`,
-   eligible for cache, edge TTL from the `Cache-Control` header. Leave `/predict/*` uncached.
-   A repeat request should show `cf-cache-status: HIT`.
-7. **Monitor** (#39). Uptime Kuma keyword monitor on `/ask?q=latest%20draw` expecting `answer`.
-8. **Frontend** (#40). Set `VITE_ASK_ENABLED=true` in Vercel and redeploy.
+```bash
+ssh naczfam3@<prodesk>          # its Tailscale name or 100.x address
+STACK=~/stacks/lottonz
+cd "$STACK" && ls               # you should see docker-compose.yml (or compose.yaml)
+mkdir -p "$STACK/models"
+```
 
-**Rollback:** set `ASK_ENABLED: "false"` and `docker compose up -d lottonz-api`. The stats pages keep
+**Check:** `ls "$STACK/models"` runs without an error. **Undo:** `rmdir "$STACK/models"` (only while empty).
+
+## 1. Copy the model to the box (#33)
+
+You need `lottonz-q4_k_m.gguf` and `lottonz-q4_k_m.gguf.sha256` from the **passing** Colab run
+(notebook step 6). The GGUF is about 1 GB.
+
+**Linux, macOS or WSL on Windows** (rsync resumes a broken copy, just run it again):
+
+```bash
+# in the folder that holds both files; on WSL your Downloads folder is /mnt/c/Users/<you>/Downloads
+rsync -P --partial lottonz-q4_k_m.gguf lottonz-q4_k_m.gguf.sha256 naczfam3@<prodesk>:stacks/lottonz/models/
+```
+
+**Windows PowerShell** (no rsync; `scp` is built into Windows 10 and 11, but it can't resume, so a
+dropped copy starts again):
+
+```powershell
+cd $HOME\Downloads
+scp .\lottonz-q4_k_m.gguf .\lottonz-q4_k_m.gguf.sha256 naczfam3@<prodesk>:stacks/lottonz/models/
+```
+
+rsync needs rsync on the box too (`sudo apt install rsync` if `rsync --version` fails there).
+
+**Check** on the box:
+
+```bash
+cd "$STACK/models" && sha256sum -c lottonz-q4_k_m.gguf.sha256
+```
+
+It must print `lottonz-q4_k_m.gguf: OK`, and the hash in the file must match the one Colab printed in step 6.
+A `FAILED` line means the copy is broken: copy it again.
+
+**Undo:** `rm "$STACK/models/lottonz-q4_k_m.gguf" "$STACK/models/lottonz-q4_k_m.gguf.sha256"`
+
+## 2. Back up the compose file
+
+```bash
+cd "$STACK" && cp docker-compose.yml docker-compose.yml.bak-llm
+```
+
+**Check:** `ls docker-compose.yml*` shows both files. **Undo** for every later step starts here:
+
+```bash
+cd "$STACK" && cp docker-compose.yml.bak-llm docker-compose.yml && docker compose up -d --remove-orphans
+```
+
+## 3. Add the model service and its network (#33)
+
+Open the file and add the parts from [`compose.example.yml`](compose.example.yml):
+
+```bash
+vim docker-compose.yml
+```
+
+1. Under `services:`, paste the whole `lottonz-llm:` block. In vim: `:set paste`, then `i`, paste, `Esc`.
+2. In the existing `lottonz-api:` service, add `data-lottonz` to its `networks:` list and the
+   `LLM_*` and `ASK_*` lines to its `environment:`. Keep `ASK_ENABLED: "false"` for now.
+3. Under the top-level `networks:`, add `data-lottonz:` with `internal: true`.
+4. Save and quit: `Esc`, then `:wq`.
+
+The image tag in the example is a pinned llama.cpp build. Keep a fixed tag, never `:latest`.
+
+**Check:** `docker compose config --quiet && echo OK` prints `OK`. An error names the line: fix it
+in vim (indent with spaces, not tabs). **Undo:** step 2's undo.
+
+## 4. Start it
+
+```bash
+docker compose pull lottonz-llm
+docker compose up -d lottonz-llm lottonz-api
+```
+
+**Check:**
+
+```bash
+docker compose ps                                   # lottonz-llm and lottonz-api Up (api healthy)
+docker compose logs --tail 20 lottonz-llm           # ends with the server listening on port 8081
+docker compose exec lottonz-api python -c "import urllib.request; print(urllib.request.urlopen('http://lottonz-llm:8081/health', timeout=10).read())"
+```
+
+The last line should print `b'{"status":"ok"}'`. While the model loads it fails with 503: wait a minute and run it again.
+
+**Undo:** `docker compose stop lottonz-llm`, then step 2's undo.
+
+## 5. Check the model is cut off (#34)
+
+The model's network must reach nothing but `lottonz-api`. Each command below must **fail** (time out
+or "could not resolve").
+
+```bash
+NET=$(docker network ls --format '{{.Name}}' | grep data-lottonz)
+docker run --rm --network "$NET" curlimages/curl -sS -m 5 https://example.com         # internet
+docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://$(ip route | awk '/default/ {print $3; exit}')   # LAN router
+docker run --rm --network "$NET" curlimages/curl -sS -m 5 http://100.97.50.74:3001    # tailnet (Uptime Kuma)
+docker compose port lottonz-api 8080                                                  # must print nothing
+```
+
+**Check:** all three `curl` runs fail, and the last command prints nothing (the rate limiter trusts
+`CF-Connecting-IP`, which is safe only while the API has no published port).
+**Undo:** nothing to undo. If any `curl` gets through, run `docker compose stop lottonz-llm` and stop here.
+
+## 6. Measure speed and score on the box (#35)
+
+One request, to read the speed:
+
+```bash
+docker compose exec -T lottonz-api python - <<'PY'
+import json, urllib.request
+body = {"messages": [{"role": "user", "content": "latest draw?"}], "max_tokens": 40}
+req = urllib.request.Request("http://lottonz-llm:8081/v1/chat/completions", json.dumps(body).encode(),
+                             {"Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(req, timeout=300))["timings"])
+PY
+```
+
+Note `prompt_per_second` and `predicted_per_second`.
+
+Then the full scorer. On the CPU it can take about an hour, so run it inside `tmux` to survive a dropped SSH:
+
+```bash
+tmux new -s eval
+cd ~/stacks/lottonz
+docker compose exec -w /tmp lottonz-api sh -c "python -m api.build_dataset /tmp/eval && python -m api.eval_ask /tmp/eval/eval.jsonl"
+```
+
+Leave with `Ctrl-b d`, come back with `tmux attach -t eval`.
+
+**Check:** the last line says `PASS` and `latency p50` is under 20 s. That latency line is the bar
+that counts. Record the numbers in `training/RESULTS.md`. If it says `Read-only file system`, the
+API service has `read_only: true`: add `tmpfs: [/tmp]` to `lottonz-api` in vim, `docker compose up -d lottonz-api`, and run it again.
+**Undo:** nothing to undo; the scorer writes only inside the container's `/tmp`.
+
+## 7. Switch it on
+
+```bash
+vim docker-compose.yml        # set ASK_ENABLED: "true" under lottonz-api, then :wq
+docker compose up -d lottonz-api
+```
+
+**Check:** `https://<api host>/ask?q=latest%20draw` returns JSON with an `answer`.
+**Undo:** set `ASK_ENABLED: "false"` again and `docker compose up -d lottonz-api`. The stats pages keep
 working and cached answers keep being served.
 
-The API's rate limiter keys on `CF-Connecting-IP`. That is safe only while the API has no published
-host port: `docker compose port lottonz-api 8080` should print nothing.
+## 8. Edge cache (#37)
+
+Cloudflare Cache Rule: the API hostname and path starts with `/ask`, eligible for cache, edge TTL
+from the `Cache-Control` header. Leave `/predict/*` uncached.
+**Check:** a repeat request shows `cf-cache-status: HIT`. **Undo:** turn the rule off.
+
+## 9. Monitor (#39)
+
+Uptime Kuma keyword monitor on `/ask?q=latest%20draw` expecting `answer`.
+**Check:** the monitor goes green. **Undo:** pause or delete the monitor.
+
+## 10. Frontend (#40)
+
+Set `VITE_ASK_ENABLED=true` in Vercel and redeploy.
+**Check:** the ask box shows on the site. **Undo:** remove the variable and redeploy.
+
+## Rollback at any point
+
+```bash
+cd ~/stacks/lottonz && cp docker-compose.yml.bak-llm docker-compose.yml && docker compose up -d --remove-orphans
+```
+
+When a new GGUF replaces this one, bump `LLM_MODEL_VERSION` so cached answers from the old model retire.
