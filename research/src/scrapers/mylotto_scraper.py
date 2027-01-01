@@ -17,6 +17,7 @@ import os
 import sys
 import time
 import logging
+import filecmp
 import glob
 import shutil
 import subprocess
@@ -55,6 +56,9 @@ CONVERT_SCRIPT = SRC_DIR / 'utils' / 'json_converter.py'
 REFRESH_SCRIPT = BACKEND_DIR / 'scripts' / 'refresh_data.py'
 # The folder is Frontend/ in git. Windows doesn't care about case; the box does (#23).
 RESULTS_JSON = REPO_DIR / 'Frontend' / 'public' / 'results.json'
+# refresh_data.py also rewrites these; commit them so the clone stays clean for `git pull --rebase`.
+PREDICTIONS_JSON = REPO_DIR / 'Frontend' / 'public' / 'predictions.json'
+SITEMAP_XML = REPO_DIR / 'Frontend' / 'public' / 'sitemap.xml'
 
 
 class MyLottoScraper:
@@ -313,6 +317,8 @@ class MyLottoScraper:
             files_to_add = [
                 'research/src/lotto-data/december.xlsx',
                 RESULTS_JSON.relative_to(REPO_DIR).as_posix(),
+                PREDICTIONS_JSON.relative_to(REPO_DIR).as_posix(),
+                SITEMAP_XML.relative_to(REPO_DIR).as_posix(),
             ]
             
             for file in files_to_add:
@@ -407,6 +413,13 @@ class MyLottoScraper:
             if not downloaded_file:
                 logger.error("Failed to download Excel file")
                 return False
+
+            # MyLotto publishes monthly and this runs daily: skip the refresh and
+            # commit when the spreadsheet hasn't changed.
+            if EXCEL_FILE.exists() and filecmp.cmp(downloaded_file, EXCEL_FILE, shallow=False):
+                logger.info("Spreadsheet unchanged since the last run; nothing to do")
+                os.remove(downloaded_file)
+                return True
             
             # Move and convert the file
             if not self.move_and_convert_file(downloaded_file):

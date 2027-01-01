@@ -333,8 +333,8 @@ export function orderPredictionSets(sets: PredictionSet[]): PredictionSet[] {
 
 export type DataFreshness = 'fresh' | 'stale';
 
-// Scraper refreshes the data every ~30 days; give a few days' grace before warning.
-const STALE_AFTER_DAYS = 35;
+// MyLotto publishes the draw file monthly; same 40-day limit as the API's /health.
+const STALE_AFTER_DAYS = 40;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 // `now` is injectable (defaults to the real current time) so callers get stable,

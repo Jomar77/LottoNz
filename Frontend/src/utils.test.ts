@@ -128,24 +128,24 @@ describe('getDataFreshness', () => {
     expect(getDataFreshness('2026-06-25', now)).toBe('fresh'); // 9 days old
   });
 
-  it('is fresh right at 34 days old', () => {
+  it('is fresh right at 39 days old', () => {
     const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-31', now)).toBe('fresh'); // 34 days old
+    expect(getDataFreshness('2026-05-26', now)).toBe('fresh'); // 39 days old
   });
 
-  it('is fresh at exactly 35 days old (boundary is > 35, not >=)', () => {
+  it('is fresh at exactly 40 days old (boundary is > 40, not >=)', () => {
     const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-30', now)).toBe('fresh'); // exactly 35 days old
+    expect(getDataFreshness('2026-05-25', now)).toBe('fresh'); // exactly 40 days old
   });
 
-  it('is stale once past the 35-day threshold', () => {
+  it('is stale once past the 40-day threshold', () => {
     const now = new Date('2026-07-04T00:00:00Z');
     expect(getDataFreshness('2026-05-09', now)).toBe('stale'); // 56 days old
   });
 
-  it('is stale at 36 days old', () => {
+  it('is stale at 41 days old', () => {
     const now = new Date('2026-07-04T00:00:00Z');
-    expect(getDataFreshness('2026-05-29', now)).toBe('stale'); // 36 days old
+    expect(getDataFreshness('2026-05-24', now)).toBe('stale'); // 41 days old
   });
 
   it('treats a future/clock-skewed date as fresh, not a crash', () => {
