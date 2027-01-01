@@ -60,12 +60,12 @@ function App() {
           <ManualCheck data={data} loading={loading} />
         </div>
 
-        <footer className="mt-10 mb-2 max-w-3xl mx-auto text-center text-xs text-white/60 leading-relaxed">
+        <footer className="mt-10 mb-2 max-w-3xl mx-auto rounded-2xl bg-base p-4 text-center text-xs text-white leading-relaxed">
           LottoNz is an independent statistics tool and is not affiliated with Lotto NZ or mylotto.co.nz.
           Every draw is random and independent — this tool does not improve your odds of winning. For entertainment only.
           <span className="block mt-2">
             Worried about gambling? Free call 0800 654 655 or free text 8006, any time —{' '}
-            <a href="https://gamblinghelpline.co.nz/" target="_blank" rel="noopener noreferrer" className="underline">
+            <a href="https://gamblinghelpline.co.nz/" target="_blank" rel="noopener noreferrer" className="underline focus-visible:outline-white">
               Gambling Helpline Aotearoa
             </a>
           </span>

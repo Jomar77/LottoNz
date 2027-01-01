@@ -12,7 +12,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
   return (
     <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex flex-col gap-2.5">
       <p className="text-xs text-gray-500 leading-relaxed">
-        Each one you tick gives you one ticket. Some numbers are swapped to avoid the last 5 draws
+        Each one you tick gives you one ticket. Some numbers are swapped to limit repeats from the last 5 draws
         or to fit your settings. None of them changes your odds.
       </p>
       {/* Data window */}
@@ -60,11 +60,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             key={id}
             onClick={() => toggleStrategy(id)}
             aria-pressed={selected}
-            className="flex items-center gap-3.5 w-full text-left px-3.5 py-3 rounded-xl cursor-pointer transition-all"
-            style={{
-              background: selected ? `${color}14` : '#fff',
-              border: `2px solid ${selected ? color : '#e5e7eb'}`,
-            }}
+            className={`flex items-center gap-3.5 w-full text-left px-3.5 py-3 rounded-xl border-2 transition-all ${selected ? 'bg-base/5 border-base' : 'bg-white border-gray-200'}`}
           >
             <span
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
@@ -78,12 +74,7 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
             </span>
             <span
               aria-hidden="true"
-              className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 transition-all"
-              style={{
-                background: selected ? color : '#fff',
-                border: `2px solid ${selected ? color : '#d1d5db'}`,
-                color: selected ? '#fff' : 'transparent',
-              }}
+              className={`w-5 h-5 rounded-md border-2 flex items-center justify-center text-xs font-bold shrink-0 transition-all ${selected ? 'bg-base border-base text-white' : 'bg-white border-gray-300 text-transparent'}`}
             >
               ✓
             </span>
@@ -99,7 +90,6 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
           options={['left', 'middle', 'right'] as const}
           value={preferences.leaning}
           onSelect={opt => setPreferences({ ...preferences, leaning: opt })}
-          color="blue"
           small
         />
         <PrefRow
@@ -107,7 +97,6 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
           options={['tight', 'wide', 'mixed'] as const}
           value={preferences.spread}
           onSelect={opt => setPreferences({ ...preferences, spread: opt })}
-          color="base"
           small
         />
         <PrefRow
@@ -115,7 +104,6 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
           options={['yes', 'no'] as const}
           value={preferences.consecutive}
           onSelect={opt => setPreferences({ ...preferences, consecutive: opt })}
-          color="base"
           small
         />
       </div>
