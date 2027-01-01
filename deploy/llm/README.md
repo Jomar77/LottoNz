@@ -35,6 +35,8 @@ mkdir -p "$STACK/models"
 You need `lottonz-q4_k_m.gguf` and `lottonz-q4_k_m.gguf.sha256` from the **passing** Colab run
 (notebook step 6). The GGUF is about 1 GB.
 
+The target below is your STACK path relative to your home folder.
+
 **Linux, macOS or WSL on Windows** (rsync resumes a broken copy, just run it again):
 
 ```bash
@@ -97,9 +99,11 @@ vim docker-compose.yml
    ```
 
    Check nothing else uses that range first:
-   `docker network inspect $(docker network ls -q) -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep 172.31.3.`
-   must print nothing.
+   `docker network inspect $(docker network ls -q) -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep -F 172.31.3.0/24`
+   must print nothing. If the file has no top-level `networks:` key yet, add one at column 0.
 4. Save and quit: `Esc`, then `:wq`.
+
+The canonical compose file lives in the homelab repo (see `deploy/api/README.md`): copy this change back there too, or a later redeploy drops `lottonz-llm`.
 
 In the pasted `image:` line, replace `server-bXXXX` with `server-b13849` (a llama.cpp build checked on
 1 Jan 2027, linux/amd64). Keep a fixed tag, never `:latest`.
@@ -145,9 +149,9 @@ docker compose port lottonz-api 8080
 
 **Check:**
 - Each `probe` **passes** when it prints `Network is unreachable`, `Could not resolve host` or `timed out`.
-- It **fails** when it prints `Connection refused` (the packet got through), `Received HTTP/0.9` (an SSH banner) or a `< HTTP` line. If it prints anything else, or nothing, or `GW` says `no gateway found`, stop and look before going on.
+- It **fails** when it prints `Connection refused` (the packet got through; on the `$GW:22` probe it can also mean a firewall `reject` rule, so check the rule type there), `Received HTTP/0.9` (an SSH banner) or a `< HTTP` line. If it prints anything else, or nothing, or `GW` says `no gateway found`, stop and look before going on.
 - `docker compose port` passes when it prints an error or `:0`, and fails when it prints a host and port such as `0.0.0.0:8080`. The rate limiter trusts `CF-Connecting-IP`, which is safe only while the API has no published port.
-- `echo $GW` shows `172.31.3.1`, and the host firewall covers the subnet: `sudo systemctl cat homelab-fw.service` and `sudo nft list ruleset | grep 172.31.3` (or `sudo iptables -S | grep 172.31.3`) show its rules. If no rule names it, add one the same way as for the other stack subnets before going on.
+- `echo $GW` shows `172.31.3.1`, and the host firewall covers the subnet: `sudo systemctl cat homelab-fw.service` and `sudo nft list ruleset | grep -F 172.31.3.0/24` (or `sudo iptables -S | grep -F 172.31.3.0/24`) show its rules. If no rule names it, add one the same way as for the other stack subnets before going on.
 
 **Undo:** nothing to undo. If any check fails, run `docker compose stop lottonz-llm` and stop here.
 
