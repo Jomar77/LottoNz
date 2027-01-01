@@ -126,7 +126,7 @@ the box itself.
 NET=$(docker network ls --format '{{.Name}}' | grep -x '.*_data-lottonz' | head -1); echo "$NET"
 GW=$(docker network inspect "$NET" -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}'); echo "${GW:-no gateway found}"
 probe() { docker run --rm --network "$NET" curlimages/curl -sv -m 5 "$1" 2>&1 \
-          | grep -iE 'unreachable|refused|resolve|timed out|HTTP/0.9|^< HTTP' | head -1; }
+          | grep -iE 'unreachable|refused|resolve host|timed out|HTTP/0.9|^< HTTP' | head -1; }
 probe https://example.com                                          # internet
 probe http://$(ip route | awk '/default/ {print $3; exit}')        # LAN router
 probe http://$(tailscale ip -4)                                    # tailnet (this box's 100.x address)
@@ -136,7 +136,7 @@ docker compose port lottonz-api 8080
 
 **Check:**
 - Each `probe` **passes** when it prints `Network is unreachable`, `Could not resolve host` or `timed out`.
-- It **fails** when it prints `Connection refused` (the packet got through), `Received HTTP/0.9` (an SSH banner) or a `< HTTP` line. If it prints nothing, or `GW` says `no gateway found`, stop and look before going on.
+- It **fails** when it prints `Connection refused` (the packet got through), `Received HTTP/0.9` (an SSH banner) or a `< HTTP` line. If it prints anything else, or nothing, or `GW` says `no gateway found`, stop and look before going on.
 - `docker compose port` passes when it prints an error or `:0`, and fails when it prints a host and port such as `0.0.0.0:8080`. The rate limiter trusts `CF-Connecting-IP`, which is safe only while the API has no published port.
 - Confirm the host firewall covers the new subnet: `sudo ufw status verbose` or `sudo nft list ruleset | grep -A3 <subnet>`.
 
@@ -165,7 +165,7 @@ The pull timer recreates the API container when a new image is out, which would 
 ```bash
 sudo systemctl stop lottonz-pull.timer
 tmux new -s eval
-cd ~/stacks/lottonz
+cd ~/stacks/lottonz          # tmux starts a fresh shell; use your stack folder if it differs
 docker compose exec -w /tmp lottonz-api sh -c "python -m api.build_dataset /tmp/eval && python -m api.eval_ask /tmp/eval/eval.jsonl"
 ```
 
