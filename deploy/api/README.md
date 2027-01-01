@@ -108,8 +108,9 @@ Check it:
 ## Draw scraper on a schedule (#23)
 
 The scraper downloads the results spreadsheet from MyLotto with headless
-Firefox, rebuilds `results.json` and `predictions.json`, then commits and pushes
-them. The push starts the image build, and the timer above brings the new
+Firefox, adds any newer draws from MyLotto's results API
+(`pathway.mylotto.co.nz`), rebuilds `results.json` and `predictions.json`, then
+commits and pushes them. The push starts the image build, and the timer above brings the new
 image to the box.
 
 On the box it needs, in a clone of this repo:
@@ -124,8 +125,9 @@ On the box it needs, in a clone of this repo:
   into the API's mounted data folder instead.
 
 Then add a cron entry. MyLotto updates the spreadsheet once a month, in the
-first week, so this checks every morning and only commits when it changed
-(the box's local time):
+first week, and its results API after each draw (Wednesday and Saturday, about
+8:20pm), so this checks every morning and only commits when there is something
+new (the box's local time):
 
 ```sh
 crontab -e
@@ -134,5 +136,5 @@ crontab -e
 ```
 
 The scraper has only run on Windows so far, so watch the log after the first
-run. After MyLotto's next monthly upload, `/health` shows the new `draws_loaded`
+run. The morning after a draw, `/health` shows the new `draws_loaded`
 count and a newest draw under 40 days old, so `stale` is false.
