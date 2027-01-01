@@ -15,11 +15,49 @@ const askAbout = async (text = 'latest draw?') => {
 
 describe('AskBox', () => {
   it('shows the answer', async () => {
-    const ask = vi.fn(async (): Promise<AskResult> => ({ ok: true, answer: 'The latest draw was 2, 7, 21.', cached: false }));
+    const ask = vi.fn(async (): Promise<AskResult> => ({ ok: true, answer: 'The latest draw was 2, 7, 21.', cached: false, data: null }));
     render(<AskBox ask={ask} />);
     await askAbout();
     expect(await screen.findByText('The latest draw was 2, 7, 21.')).toBeInTheDocument();
     expect(ask).toHaveBeenCalledWith('latest draw?', expect.anything());
+  });
+
+  it('draws the numbers behind the answer', async () => {
+    const ask = vi.fn(async (): Promise<AskResult> => ({
+      ok: true, answer: '7 came up 3 times.', cached: false,
+      data: { tool: 'number_stats', result: { number: 7, draws_in_window: 20, times_drawn: 3, expected_if_random: 3,
+        last_drawn: '2026-12-30', draws_since_last: 0, window: ['2024-01-03', '2026-12-30'] } },
+    }));
+    render(<AskBox ask={ask} />);
+    await askAbout('how often has 7 come up?');
+    expect(await screen.findByText('3 times')).toBeInTheDocument();
+    expect(screen.getByText(/in 20 draws \(about 3 by chance\)/)).toBeInTheDocument();
+    expect(screen.getByText(/last drawn 30 dec 2026, 0 draws ago/i)).toBeInTheDocument();
+  });
+
+  it('keeps earlier questions and answers on the page, newest last', async () => {
+    const ask = vi.fn(async (q: string): Promise<AskResult> => ({ ok: true, answer: `answer to ${q}`, cached: true, data: null }));
+    render(<AskBox ask={ask} />);
+    await askAbout('first question');
+    await screen.findByText('answer to first question');
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('');
+    await askAbout('second question');
+    await screen.findByText('answer to second question');
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('first question');
+  });
+
+  it('draws no numbers for a date window with no draws', async () => {
+    const ask = vi.fn(async (): Promise<AskResult> => ({
+      ok: true, answer: 'There were no draws then.', cached: false,
+      data: { tool: 'number_stats', result: { number: 7, draws_in_window: 0, times_drawn: 0, expected_if_random: 0,
+        last_drawn: null, draws_since_last: null, window: ['NaT', 'NaT'] } },
+    }));
+    render(<AskBox ask={ask} />);
+    await askAbout('how often has 7 come up in 2027?');
+    await screen.findByText('There were no draws then.');
+    expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
   });
 
   it('shows a loading state while waiting', async () => {
@@ -28,7 +66,7 @@ describe('AskBox', () => {
     render(<AskBox ask={ask} />);
     await askAbout();
     expect(screen.getByRole('status')).toHaveTextContent(/looking it up.*about 10 seconds/i);
-    resolve({ ok: true, answer: 'done', cached: true });
+    resolve({ ok: true, answer: 'done', cached: true, data: null });
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
   });
 
@@ -51,12 +89,12 @@ describe('AskBox', () => {
   });
 
   it('asks an example question in one tap', async () => {
-    const ask = vi.fn(async (): Promise<AskResult> => ({ ok: true, answer: 'It was 1, 2, 3.', cached: true }));
+    const ask = vi.fn(async (): Promise<AskResult> => ({ ok: true, answer: 'It was 1, 2, 3.', cached: true, data: null }));
     render(<AskBox ask={ask} />);
     await userEvent.click(screen.getByRole('button', { name: 'What was the latest draw?' }));
     expect(ask).toHaveBeenCalledWith('What was the latest draw?', expect.anything());
-    expect(screen.getByLabelText(/your question/i)).toHaveValue('What was the latest draw?');
     expect(await screen.findByText('It was 1, 2, 3.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('');
   });
 
   it('does not send questions shorter than three characters', async () => {

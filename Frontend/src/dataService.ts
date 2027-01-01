@@ -86,8 +86,28 @@ export async function fetchStrategiesWeighted(
   }
 }
 
+/** The tool result behind an answer, as /ask returns it in `data`. */
+export type AskData =
+  | { tool: 'latest_draws'; result: { draws: { date: string; numbers: number[]; powerball: number }[] } }
+  | { tool: 'number_stats'; result: { number: number; draws_in_window: number; times_drawn: number; expected_if_random: number;
+      last_drawn: string | null; draws_since_last: number | null; window: [string, string] } }
+  | { tool: 'top_numbers'; result: { order: 'most' | 'least'; draws_in_window: number; numbers: { number: number; times_drawn: number }[] } }
+  | { tool: 'combo_lookup'; result: { numbers: number[]; ever_drawn: boolean; dates: string[] } };
+
+const ASK_LISTS: Record<AskData['tool'], string | null> = {
+  latest_draws: 'draws', number_stats: null, top_numbers: 'numbers', combo_lookup: 'numbers',
+};
+
+/** Keep `data` only if it's a tool the page knows, with the list it draws from. */
+function askData(raw: unknown): AskData | null {
+  const d = raw as { tool?: unknown; result?: Record<string, unknown> } | null;
+  if (!d || typeof d.tool !== 'string' || !Object.prototype.hasOwnProperty.call(ASK_LISTS, d.tool) || typeof d.result !== 'object' || !d.result) return null;
+  const list = ASK_LISTS[d.tool as AskData['tool']];
+  return list === null || Array.isArray(d.result[list]) ? (d as AskData) : null;
+}
+
 export type AskResult =
-  | { ok: true; answer: string; cached: boolean }
+  | { ok: true; answer: string; cached: boolean; data: AskData | null }
   | { ok: false; kind: 'busy' | 'limit' | 'unavailable' | 'network'; message: string };
 
 const ASK_FALLBACK_MESSAGES: Record<'busy' | 'limit' | 'unavailable' | 'network', string> = {
@@ -103,7 +123,7 @@ export async function askQuestion(question: string, signal?: AbortSignal): Promi
     const response = await fetch(`${API_BASE_URL}/ask?${new URLSearchParams({ q: question })}`, { signal });
     const body = await response.json().catch(() => undefined);
     if (response.ok && typeof body?.answer === 'string') {
-      return { ok: true, answer: body.answer, cached: Boolean(body.cached) };
+      return { ok: true, answer: body.answer, cached: Boolean(body.cached), data: askData(body.data) };
     }
     const kind = response.status === 429 ? 'limit' : response.status === 503 ? 'busy' : 'unavailable';
     const detail = typeof body?.detail === 'string' ? body.detail : ASK_FALLBACK_MESSAGES[kind];
