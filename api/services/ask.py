@@ -45,7 +45,7 @@ def run_tool(name: str, arguments: str | None) -> dict:
 
 def ask_with_data(question: str, max_steps: int = 3, client=None) -> tuple[str, dict | None]:
     """Answer one question, calling tools as the model asks. Returns the answer
-    and the last tool result without an error ({"tool", "result"}), so the page
+    and the last tool result ({"tool", "result"}, None if it failed), so the page
     can show the numbers behind the sentence. Never raises for a model or
     server failure: returns (FALLBACK, None) instead."""
     client = client or get_client()
@@ -64,8 +64,7 @@ def ask_with_data(question: str, max_steps: int = 3, client=None) -> tuple[str, 
             messages.append(msg.model_dump(exclude_none=True))
             for call in msg.tool_calls:
                 result = run_tool(call.function.name, call.function.arguments)
-                if "error" not in result:
-                    data = {"tool": call.function.name, "result": result}
+                data = None if "error" in result else {"tool": call.function.name, "result": result}
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(result)})
     except Exception:  # connection refused, timeout, malformed reply: the caller shows FALLBACK
         return FALLBACK, None

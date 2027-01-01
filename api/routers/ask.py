@@ -31,7 +31,7 @@ MODEL_VERSION = os.environ.get("LLM_MODEL_VERSION", "qwen3-1.7b-v1")
 PER_IP_MODEL_CALLS = int(os.environ.get("ASK_PER_IP_DAILY", "20"))
 GLOBAL_MODEL_CALLS = int(os.environ.get("ASK_GLOBAL_DAILY", "1500"))
 
-answers: TTLCache = TTLCache(maxsize=20_000, ttl=7 * 24 * 3600)   # about 10 MB at most
+answers: TTLCache = TTLCache(maxsize=20_000, ttl=7 * 24 * 3600)   # answer + one small tool result each
 _budget: TTLCache = TTLCache(maxsize=50_000, ttl=26 * 3600)
 _lock = threading.Lock()
 slots = threading.BoundedSemaphore(2)   # 1 generating + 1 waiting

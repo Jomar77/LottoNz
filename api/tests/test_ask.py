@@ -46,11 +46,16 @@ def test_calls_the_tool_and_passes_its_result_back():
     assert json.loads(tool_msg["content"]) == number_stats(7, date_from="2020-01-01")
 
 
-def test_ask_with_data_returns_the_last_good_tool_result():
+def test_ask_with_data_returns_the_last_tool_result():
     client = FakeClient(_call("number_stats", {"number": 99}), _call("number_stats", {"number": 7}), _text("7 came up."))
     answer, data = ask_mod.ask_with_data("how often has 7 come up?", client=client)
     assert answer == "7 came up."
     assert data == {"tool": "number_stats", "result": number_stats(7)}
+
+
+def test_ask_with_data_drops_numbers_when_the_last_tool_failed():
+    client = FakeClient(_call("number_stats", {"number": 7}), _call("number_stats", {"number": 99}), _text("Numbers run 1 to 40."))
+    assert ask_mod.ask_with_data("how often has 99 come up?", client=client) == ("Numbers run 1 to 40.", None)
 
 
 def test_ask_with_data_is_none_without_a_tool_or_on_failure():
@@ -82,6 +87,7 @@ def test_gives_up_after_max_steps():
 
 def test_empty_answer_returns_fallback():
     assert ask_mod.ask("hi", client=FakeClient(_text(None))) == ask_mod.FALLBACK
+    assert ask_mod.ask("hi", client=FakeClient(_text("   "))) == ask_mod.FALLBACK
 
 
 def test_client_sends_the_llm_api_key_from_the_environment(monkeypatch):
