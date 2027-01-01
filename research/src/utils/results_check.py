@@ -7,7 +7,7 @@ def find_problems(draws: list[dict]) -> list[str]:
     """Return a human-readable problem for each rule a draw breaks; empty means OK.
 
     Draws are expected newest first, one per date, with six distinct main
-    numbers in 1-40 and a powerball in 1-10.
+    numbers in 1-40 and a powerball in 1-14 (10 before the 16 Sep 2026 draw).
     """
     if not draws:
         return ["no draws"]
@@ -37,6 +37,6 @@ def find_problems(draws: list[dict]) -> list[str]:
         if any(not isinstance(n, int) or not 1 <= n <= 40 for n in numbers):
             problems.append(f"{where}: main number outside 1-40")
         pb = draw.get("powerball")
-        if not isinstance(pb, int) or not 1 <= pb <= 10:
-            problems.append(f"{where}: powerball outside 1-10")
+        if not isinstance(pb, int) or not 1 <= pb <= 14:
+            problems.append(f"{where}: powerball outside 1-14")
     return problems

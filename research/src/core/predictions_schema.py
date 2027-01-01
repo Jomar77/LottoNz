@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 MAIN_NUMBERS_PER_SET = 6
 MAIN_MIN, MAIN_MAX = 1, 40
-POWERBALL_MIN, POWERBALL_MAX = 1, 10
+POWERBALL_MIN, POWERBALL_MAX = 1, 14  # 14 since the 16 Sep 2026 draw
 
 ALLOWED_STRATEGIES = (
     "burst_volatility",

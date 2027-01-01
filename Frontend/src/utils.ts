@@ -68,10 +68,10 @@ export function isUnique(numbers: number[], historicalData: LotteryResult[]): bo
  */
 
 export function generatePowerball(): number {
-  // Powerball (1-10) using Gaussian centered on the middle (5.5)
+  // Powerball (1-14 since the 16 Sep 2026 draw) using Gaussian centered on the middle (7.5)
   // This makes middle numbers more likely unless skewed.
-  const val = Math.round(gaussianRandom(5.5, 2.2));
-  return Math.max(1, Math.min(10, val));
+  const val = Math.round(gaussianRandom(7.5, 3));
+  return Math.max(1, Math.min(14, val));
 }
 
 function calculateFrequencies(historicalData: LotteryResult[]): Map<number, number> {
@@ -319,7 +319,7 @@ export function validatePredictionSet(set: PredictionSet): boolean {
   for (let i = 1; i < main_numbers.length; i++) {
     if (main_numbers[i] <= main_numbers[i - 1]) return false;
   }
-  if (powerball < 1 || powerball > 10) return false;
+  if (powerball < 1 || powerball > 14) return false;
   return true;
 }
 

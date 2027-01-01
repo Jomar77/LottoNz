@@ -47,7 +47,7 @@ def test_main_number_out_of_range_is_flagged():
 
 
 def test_powerball_out_of_range_is_flagged():
-    assert any("powerball" in p for p in find_problems(_with(0, powerball=11)))
+    assert any("powerball" in p for p in find_problems(_with(0, powerball=15)))
     assert any("powerball" in p for p in find_problems(_with(0, powerball=0)))
 
 

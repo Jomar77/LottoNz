@@ -36,7 +36,7 @@ in `STATUS.md`, and escalate to the lead. Do not silently fork the contract.
 | `id` | `int` | 1-based set identifier. |
 | `strategy` | `string` | One of: `burst_volatility`, `mean_reversion`, `momentum_carry`, `balanced_hybrid`, `lean_bias`. |
 | `main_numbers` | `int[]` | Exactly **6** integers, each within **1–40**, **unique**, **sorted ascending**. |
-| `powerball` | `int` | Within **1–10**. |
+| `powerball` | `int` | Within **1–14** (1–10 before the 16 Sep 2026 draw). |
 | `rationale` | `string` | Non-empty, human-readable explanation of the set. |
 
 These are the final output key names: internally the engine uses `main`/`pb`, but the
