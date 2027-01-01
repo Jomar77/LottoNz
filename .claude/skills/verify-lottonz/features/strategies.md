@@ -1,6 +1,6 @@
 # Strategy tickets
 
-On the `Strategies` engine the visitor ticks one or more of five strategies (Hot Bursts, Sleeping Giants, Recent Momentum, Balanced Mix, Side Lean), optionally sets a history window and Leaning / Spread / Consecutive, and gets one ticket per strategy from `GET /predict/strategies/weighted`. If the API is unreachable, the page generates tickets locally and says so.
+On the `Strategies` engine the visitor ticks one or more of five strategies (Streaky, Least drawn, Most drawn lately, Even mix, Low or high half), optionally sets a history window and Leaning / Spread / Consecutive, and gets one ticket per strategy from `GET /predict/strategies/weighted`. If the API is unreachable, the page generates tickets locally and says so.
 
 ## Sub-features
 
@@ -20,10 +20,10 @@ Preconditions:
 
 - Baseline run, doctor passes (it confirms CORS and that the bundle calls this run's API).
 
-- **Switch engine.** Click `Strategies`. Run `scripts/drive.sh strategies`. `Hot Bursts` is ticked by default.
-- **Add a strategy.** Click the `Sleeping Giants` card. `2 strategies selected` appears.
+- **Switch engine.** Click `Strategies`. Run `scripts/drive.sh strategies`. `Streaky` is ticked by default.
+- **Add a strategy.** Click the `Least drawn` card. `2 strategies selected` appears.
 - **Generate.** Click `Generate 2 Tickets`. The page calls `/predict/strategies/weighted?...&strategies=burst_volatility,mean_reversion` and gets 200.
-- **Compare.** The label `2 Tickets` appears; ticket rows 1 and 2 equal the API's `sets[0]` and `sets[1]` numbers and Powerball; labels `burst volatility` and `mean reversion` show; no offline notice.
+- **Compare.** The label `2 Tickets` appears; ticket rows 1 and 2 equal the API's `sets[0]` and `sets[1]` numbers and Powerball; labels `Streaky` and `Least drawn` show; no offline notice.
 - **API down.** Run `scripts/drive.sh strategies-offline`. The journey refuses the page's requests to the API, clicks `Strategies` then `Generate`. The offline notice and one valid ticket appear.
 - **Proof.** `strategies/result.json` holds the request URL, the API body and the tickets read off the page; screenshots at 1280 and 390.
 

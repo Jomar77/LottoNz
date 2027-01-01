@@ -30,9 +30,10 @@ function App() {
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
+          {ASK_ENABLED && <p className="text-white font-semibold">LottoNz</p>}
           <h1 className="text-3xl sm:text-5xl font-bold text-white mb-2 flex items-center justify-center gap-3">
             <Sparkles aria-hidden="true" className="hidden sm:block w-12 h-12 text-white/40" />
-            LottoNz Smart Picker
+            {ASK_ENABLED ? 'Ask the draws' : 'LottoNz'}
             <Sparkles aria-hidden="true" className="hidden sm:block w-12 h-12 text-white/40" />
           </h1>
           <p className="text-white text-lg">
@@ -60,7 +61,7 @@ function App() {
         </div>
 
         <footer className="mt-10 mb-2 max-w-3xl mx-auto text-center text-xs text-white/60 leading-relaxed">
-          LottoNz Smart Picker is an independent statistics tool and is not affiliated with Lotto NZ or mylotto.co.nz.
+          LottoNz is an independent statistics tool and is not affiliated with Lotto NZ or mylotto.co.nz.
           Every draw is random and independent — this tool does not improve your odds of winning. For entertainment only.
           <span className="block mt-2">
             Worried about gambling? Free call 0800 654 655 or free text 8006, any time —{' '}

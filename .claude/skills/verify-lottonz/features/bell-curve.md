@@ -28,5 +28,5 @@ Preconditions:
 ## Gotchas
 
 - The desktop counter is hidden below 1024 px; at phone width only `Edit number of tickets` changes the count.
-- With one ticket the label reads `Your Lucky Numbers`, not `1 Tickets`.
+- With one ticket the label reads `Your ticket`, not `1 Tickets`.
 - No network call happens here; a broken API does not affect this feature.

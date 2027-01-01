@@ -180,9 +180,9 @@ const features = {
 
   async strategies(page, log, net) {
     await page.getByRole('button', { name: 'Strategies', exact: true }).click();
-    await page.getByRole('button', { name: /Sleeping Giants/ }).click();
+    await page.getByRole('button', { name: /Least drawn/ }).click();
     await visible(page.getByText('2 strategies selected'), '2 strategies selected');
-    log('Strategies tab, add Sleeping Giants', '2 strategies selected');
+    log('Strategies tab, add Least drawn', '2 strategies selected');
     const respP = page.waitForResponse(r => r.url().startsWith(`${API_URL}/predict/strategies/weighted`), { timeout: TIMEOUT });
     await page.getByRole('button', { name: 'Generate 2 Tickets' }).click();
     const resp = await respP;
@@ -200,7 +200,7 @@ const features = {
       check(JSON.stringify(tickets[i].main) === JSON.stringify(s.main_numbers) && tickets[i].powerball === s.powerball,
         `ticket ${i + 1} matches API set ${s.strategy}`);
     });
-    for (const label of ['burst volatility', 'mean reversion']) await visible(page.getByText(label, { exact: true }), label);
+    ['streaky', 'least drawn'].forEach((label, i) => check(tickets[i].text.toLowerCase().includes(label), `ticket ${i + 1} is labelled ${label}`));
     check(await page.getByText(/offline mode/i).count() === 0, 'no offline notice');
     net.push({ url: resp.url(), status: resp.status(), body: doc });
   },
@@ -212,7 +212,7 @@ const features = {
     await page.getByRole('button', { name: 'Strategies', exact: true }).click();
     await page.getByRole('button', { name: 'Generate', exact: true }).click();
     await visible(page.getByText('Offline mode: showing locally generated numbers.'), 'offline notice');
-    await visible(page.getByText('Your Lucky Numbers'), 'Your Lucky Numbers');
+    await visible(page.getByText('Your ticket'), 'Your ticket');
     const tickets = await desktopTickets(page);
     log('API refused, Generate', `offline notice shown, ${JSON.stringify(tickets.map(t => [t.main, t.powerball]))}`);
     check(tickets.length === 1 && validTicket(tickets[0]), 'one valid local ticket');
