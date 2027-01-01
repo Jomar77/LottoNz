@@ -18,10 +18,10 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
       .trim()
       .split(/[\s,]+/)
       .filter(value => value !== '')
-      .map(value => Number(value));
+      .map(value => (/^\d+$/.test(value) ? Number(value) : NaN));
 
-    if (parsedNumbers.length !== 6 || !parsedNumbers.every(Number.isInteger)) {
-      setManualCheckMessage('Enter exactly 6 numbers separated by commas or spaces.');
+    if (parsedNumbers.length !== 6 || parsedNumbers.some(Number.isNaN)) {
+      setManualCheckMessage('Enter exactly 6 whole numbers separated by commas or spaces.');
       return;
     }
     if (new Set(parsedNumbers).size !== 6) {
@@ -68,11 +68,13 @@ export function ManualCheck({ data, loading }: { data: LotteryResult[]; loading:
             Check Against Dataset
           </button>
         </form>
+        <div role="status">
         {manualCheckMessage && (
-          <div role="status" className="mt-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
+          <div className="mt-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
             {manualCheckMessage}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

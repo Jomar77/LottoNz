@@ -34,7 +34,7 @@ async function desktopTickets(page) {
 
 function validTicket(t) {
   return t.main.length === 6 && new Set(t.main).size === 6 &&
-    t.main.every(n => n >= 1 && n <= 40) && t.powerball >= 1 && t.powerball <= 10;
+    t.main.every(n => n >= 1 && n <= 40) && t.powerball >= 1 && t.powerball <= 14;
 }
 
 // Same format as nzDate() in Frontend/src/utils.ts.
@@ -65,7 +65,7 @@ const features = {
     const tickets = await desktopTickets(page);
     log('Generate 3 Tickets', JSON.stringify(tickets.map(t => [t.main, t.powerball])));
     check(tickets.length === 3, '3 ticket rows');
-    for (const t of tickets) check(validTicket(t), `ticket ${t.text} is 6 unique 1-40 + PB 1-10`);
+    for (const t of tickets) check(validTicket(t), `ticket ${t.text} is 6 unique 1-40 + PB 1-14`);
   },
 
   async strategies(page, log, net) {
@@ -117,7 +117,7 @@ const features = {
     const cases = [
       [latest.numbers.join(', '), `Exact duplicate found in the dataset on ${nzDate(latest.date)}.`],
       [fresh.join(' '), 'No exact duplicate found in the historical dataset.'],
-      ['3 7 12', 'Enter exactly 6 numbers separated by commas or spaces.'],
+      ['3 7 12', 'Enter exactly 6 whole numbers separated by commas or spaces.'],
       ['5 5 12 18 24 31', 'Your selection has duplicate numbers. Please enter 6 unique numbers.'],
       ['3 7 12 18 24 41', 'Numbers must be between 1 and 40.'],
     ];
