@@ -106,8 +106,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
             <li key={t.id} ref={i === 0 ? newest : undefined} className="flex flex-col gap-2">
               <p className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-base text-white px-4 py-2 text-sm">{t.q}</p>
               <div className="self-start max-w-full sm:max-w-[85%]">
-                <p className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-2 text-[1rem]/6">{t.answer}</p>
-                {t.data && <AskAnswerData data={t.data} />}
+                <AskAnswerData answer={t.answer} data={t.data} />
               </div>
             </li>
           ))}
