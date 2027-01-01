@@ -4,6 +4,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { AskBox } from './AskBox';
+import { AskAnswerData } from './AskAnswerData';
 import type { AskResult } from '../dataService';
 
 afterEach(cleanup);
@@ -58,6 +59,41 @@ describe('AskBox', () => {
     await askAbout('how often has 7 come up in 2027?');
     await screen.findByText('There were no draws then.');
     expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+  });
+
+  it('says "1 draw ago", not "1 draws ago"', () => {
+    render(<AskAnswerData data={{ tool: 'number_stats', result: { number: 7, draws_in_window: 20, times_drawn: 3, expected_if_random: 3,
+      last_drawn: '2026-12-26', draws_since_last: 1, window: ['2024-01-03', '2026-12-30'] } }} />);
+    expect(screen.getByText(/, 1 draw ago/)).toBeInTheDocument();
+  });
+
+  it('keeps a next question typed while the answer is on its way', async () => {
+    let resolve!: (r: AskResult) => void;
+    const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
+    render(<AskBox ask={ask} />);
+    await askAbout('first question');
+    const input = screen.getByLabelText(/your question/i);
+    await userEvent.clear(input);
+    await userEvent.type(input, 'next question');
+    resolve({ ok: true, answer: 'done', cached: false, data: null });
+    await screen.findByText('done');
+    expect(input).toHaveValue('next question');
+  });
+
+  it('scrolls the newest answer into view', async () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function () { scrolled.push(this.textContent ?? ''); };
+    try {
+      const ask = vi.fn(async (q: string): Promise<AskResult> => ({ ok: true, answer: `re: ${q}`, cached: true, data: null }));
+      render(<AskBox ask={ask} />);
+      await askAbout('first question');
+      await screen.findByText('re: first question');
+      await askAbout('second question');
+      await screen.findByText('re: second question');
+      expect(scrolled[scrolled.length - 1]).toContain('re: second question');
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;   // jsdom has none
+    }
   });
 
   it('shows a loading state while waiting', async () => {

@@ -2,7 +2,7 @@ import type { AskData } from '../dataService';
 
 const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
   <span
-    className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tabular-nums shadow-xs ${
+    className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-base font-bold tabular-nums shadow-xs ${
       powerball ? 'bg-accent text-gray-900 border-2 border-white' : 'bg-base text-white'}`}
   >
     {powerball && <span className="sr-only">Powerball </span>}
@@ -38,7 +38,7 @@ export function AskAnswerData({ data }: { data: AskData }) {
           <div>
             <p><strong className="text-gray-900">{r.times_drawn} times</strong> in {r.draws_in_window} draws (about {r.expected_if_random} by chance)</p>
             <p className="text-gray-500">
-              {r.last_drawn ? `Last drawn ${nzDate(r.last_drawn)}, ${r.draws_since_last} draws ago` : 'Not drawn in this window'}
+              {r.last_drawn ? `Last drawn ${nzDate(r.last_drawn)}, ${r.draws_since_last} ${r.draws_since_last === 1 ? 'draw' : 'draws'} ago` : 'Not drawn in this window'}
               {' · '}{nzDate(r.window[0])} to {nzDate(r.window[1])}
             </p>
           </div>
