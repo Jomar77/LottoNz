@@ -28,7 +28,8 @@ def get_client():
     """The shared OpenAI-compatible client, built on first use."""
     from openai import OpenAI
 
-    return OpenAI(base_url=LLM_URL, api_key="none", timeout=60)
+    # llama-server checks this when started with an API key; unset means no key.
+    return OpenAI(base_url=LLM_URL, api_key=os.environ.get("LLM_API_KEY") or "none", timeout=60)
 
 
 def run_tool(name: str, arguments: str | None) -> dict:
