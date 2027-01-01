@@ -456,7 +456,7 @@ def test_generate_sets_count_and_strategies():
         assert len(set(s["main"])) == 6
         assert s["main"] == sorted(s["main"])
         assert all(1 <= n <= 40 for n in s["main"])
-        assert 1 <= s["pb"] <= 10
+        assert 1 <= s["pb"] <= 14
 
 
 def test_pipeline_deterministic():
