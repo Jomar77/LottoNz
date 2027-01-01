@@ -171,7 +171,7 @@ describe('llms.txt — AI curation file', () => {
   });
 
   it('describes the five strategies and the disclaimer', () => {
-    for (const s of ['Hot Bursts', 'Sleeping Giants', 'Recent Momentum', 'Balanced Mix', 'Side Lean']) {
+    for (const s of ['Streaky', 'Least drawn', 'Most drawn lately', 'Even mix', 'Low or high half']) {
       expect(llmsTxt).toContain(s);
     }
     expect(llmsTxt).toContain('does not predict');

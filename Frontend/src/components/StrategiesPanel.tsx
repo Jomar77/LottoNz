@@ -12,8 +12,8 @@ export function StrategiesPanel({ gen, data }: { gen: Generator; data: LotteryRe
   return (
     <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex flex-col gap-2.5">
       <p className="text-xs text-gray-500 leading-relaxed">
-        Powered by the live 5-strategy prediction API. Check which strategies to include —
-        each selected strategy returns its own ticket, with your constraints enforced server-side.
+        Each one you tick gives you one ticket. Some numbers are swapped to avoid the last 5 draws
+        or to fit your settings. None of them changes your odds.
       </p>
       {/* Data window */}
       <div className="pb-3 border-b border-gray-200 flex flex-col gap-2">
