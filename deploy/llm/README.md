@@ -35,7 +35,7 @@ mkdir -p "$STACK/models"
 You need `lottonz-q4_k_m.gguf` and `lottonz-q4_k_m.gguf.sha256` from the **passing** Colab run
 (notebook step 6). The GGUF is about 1 GB.
 
-The target below is your STACK path relative to your home folder.
+The target below is `stacks/lottonz/models/`, your STACK path relative to your home folder. If your STACK is elsewhere, change that part in both commands, or the hash check below won't find the file.
 
 **Linux, macOS or WSL on Windows** (rsync resumes a broken copy, just run it again):
 
@@ -215,6 +215,7 @@ The pull timer recreates the API container when a new image is out, which would 
 
 ```bash
 sudo systemctl stop lottonz-pull.timer
+while systemctl is-active -q lottonz-pull.service; do sleep 5; done   # let a pull that already started finish
 tmux new -s eval
 STACK=~/stacks/lottonz; cd "$STACK"     # tmux starts a fresh shell
 docker compose exec -w /tmp lottonz-api sh -c "python -m api.build_dataset /tmp/eval && python -m api.eval_ask /tmp/eval/eval.jsonl"
