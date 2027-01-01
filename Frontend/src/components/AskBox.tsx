@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, FormEvent } from 'react';
-import { Loader2, HelpCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { askQuestion, AskData, AskResult } from '../dataService';
 import { AskAnswerData } from './AskAnswerData';
 
@@ -27,7 +27,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
 
   const newest = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    // Older answers can push it off screen. Don't move the page under someone typing their next question.
+    // On a phone the keyboard or a long answer can leave it off screen. Don't move the page under someone typing their next question.
     if (turns.length && !question) newest.current?.scrollIntoView?.({ block: 'nearest' });
   }, [turns]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -43,7 +43,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
     setLoading(false);
     if (result.ok) {
       // ponytail: each question goes to the model on its own (trained single-turn); this is a transcript, not memory
-      setTurns(t => [...t, { id: (t[t.length - 1]?.id ?? 0) + 1, q, answer: result.answer, data: result.data }].slice(-10));
+      setTurns(t => [{ id: (t[0]?.id ?? 0) + 1, q, answer: result.answer, data: result.data }, ...t].slice(0, 10));
       setQuestion(cur => (cur.trim() === q ? '' : cur));   // keep a next question typed while waiting
       return;
     }
@@ -62,11 +62,20 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
 
   return (
     <section aria-label="Ask the draws" className="mb-8 max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl p-6 text-gray-900">
-      <h2 className="text-xl font-semibold flex items-center gap-2 mb-1">
-        <HelpCircle className="w-6 h-6 text-highlight-blue" />
-        Ask the draws
-      </h2>
-      <p className="text-sm text-gray-600 mb-4">Ask in plain words how often a number comes up, what was drawn lately, or whether six numbers ever came up.</p>
+      <p className="text-sm text-gray-600 mb-3">Try one of these, or ask your own question.</p>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {EXAMPLES.map(q => (
+          <button
+            key={q}
+            type="button"
+            onClick={() => tryExample(q)}
+            disabled={loading}
+            className="min-h-11 px-3 py-1.5 rounded-full bg-gray-100 text-sm text-gray-700 hover:bg-gray-200 disabled:opacity-50"
+          >
+            {q}
+          </button>
+        ))}
+      </div>
       <form onSubmit={submit} className="flex gap-2">
         <input
           aria-label="Your question about past draws"
@@ -84,19 +93,6 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
           Ask
         </button>
       </form>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {EXAMPLES.map(q => (
-          <button
-            key={q}
-            type="button"
-            onClick={() => tryExample(q)}
-            disabled={loading}
-            className="px-3 py-1.5 rounded-full bg-gray-100 text-sm text-gray-700 hover:bg-gray-200 disabled:opacity-50"
-          >
-            {q}
-          </button>
-        ))}
-      </div>
       {loading && (
         <p role="status" className="mt-4 text-sm text-gray-700 flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> Looking it up… this takes about 10 seconds.
@@ -107,7 +103,7 @@ export function AskBox({ ask = askQuestion }: AskBoxProps) {
       {turns.length > 0 && (
         <ol aria-label="Questions and answers" className="mt-4 flex flex-col gap-4">
           {turns.map((t, i) => (
-            <li key={t.id} ref={i === turns.length - 1 ? newest : undefined} className="flex flex-col gap-2">
+            <li key={t.id} ref={i === 0 ? newest : undefined} className="flex flex-col gap-2">
               <p className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-base text-white px-4 py-2 text-sm">{t.q}</p>
               <div className="self-start max-w-full sm:max-w-[85%]">
                 <p className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-2 text-[1rem]/6">{t.answer}</p>
