@@ -27,7 +27,7 @@ describe('AskBox', () => {
     const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
     render(<AskBox ask={ask} />);
     await askAbout();
-    expect(screen.getByRole('status')).toHaveTextContent(/looking it up/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/looking it up.*about 10 seconds/i);
     resolve({ ok: true, answer: 'done', cached: true });
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
   });
@@ -48,6 +48,15 @@ describe('AskBox', () => {
     }
     await askAbout(' again');
     await waitFor(() => expect(screen.queryByLabelText(/ask the draws/i)).not.toBeInTheDocument());
+  });
+
+  it('asks an example question in one tap', async () => {
+    const ask = vi.fn(async (): Promise<AskResult> => ({ ok: true, answer: 'It was 1, 2, 3.', cached: true }));
+    render(<AskBox ask={ask} />);
+    await userEvent.click(screen.getByRole('button', { name: 'What was the latest draw?' }));
+    expect(ask).toHaveBeenCalledWith('What was the latest draw?', expect.anything());
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('What was the latest draw?');
+    expect(await screen.findByText('It was 1, 2, 3.')).toBeInTheDocument();
   });
 
   it('does not send questions shorter than three characters', async () => {

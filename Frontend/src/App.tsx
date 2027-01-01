@@ -41,8 +41,12 @@ function App() {
             LottoNz Smart Picker
             <Sparkles className="w-12 h-12 text-highlight-blue/60" />
           </h1>
-          <p className="text-white text-lg">Weighted number generation based on historical data</p>
+          <p className="text-white text-lg">
+            {ASK_ENABLED ? 'Ask about any past draw, or pick numbers weighted by history' : 'Weighted number generation based on historical data'}
+          </p>
         </div>
+
+        {ASK_ENABLED && <AskBox />}
 
         {/* Main layout */}
         <div className="flex flex-col lg:flex-row gap-6">
@@ -111,8 +115,6 @@ function App() {
             </div>
           </div>
         </div>
-
-        {ASK_ENABLED && <AskBox />}
 
         <footer className="mt-10 mb-2 max-w-3xl mx-auto text-center text-xs text-white/60 leading-relaxed">
           LottoNz Smart Picker is an independent statistics tool and is not affiliated with Lotto NZ or mylotto.co.nz.
