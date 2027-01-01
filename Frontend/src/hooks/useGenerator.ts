@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fetchStrategiesWeighted } from '../dataService';
 import { generateNumbers, generateWithStrategies } from '../utils';
 import type { LotteryResult, GenerationPreferences, GeneratedNumbers, PredictionStrategy, EngineType } from '../types';
-import { STRATEGY_DEFS } from '../strategyDefs';
+import { STRATEGY_COPY, STRATEGY_DEFS } from '../strategyDefs';
 
 // Mirrors MIN_DRAWS_FOR_DATE_FILTER in api/config.py. The min/max bounds derived
 // from it are a best-effort client hint only — the backend's 422 is the real
@@ -71,7 +71,7 @@ export function useGenerator(data: LotteryResult[], bulkCount: number) {
         return;
       }
       setGeneratedList(doc.sets.map(s => ({ numbers: s.main_numbers, powerball: s.powerball })));
-      setLiveMeta(doc.sets.map(s => ({ strategy: s.strategy, constraintSatisfied: s.constraint_satisfied })));
+      setLiveMeta(doc.sets.map(s => ({ strategy: STRATEGY_COPY[s.strategy]?.name ?? s.strategy, constraintSatisfied: s.constraint_satisfied })));
       setGeneratedKey(requestKey);
       return;
     }

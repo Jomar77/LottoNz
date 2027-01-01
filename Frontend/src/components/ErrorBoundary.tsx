@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="min-h-screen flex items-center justify-center px-4">
           <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 text-center">
             <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-4" />
-            <h1 className="text-xl font-bold text-gray-800 mb-2">LottoNz Smart Picker</h1>
+            <h1 className="text-xl font-bold text-gray-800 mb-2">LottoNz</h1>
             <p className="text-gray-600 mb-6">
               Something went wrong and this page can't continue. Reloading usually fixes it.
             </p>

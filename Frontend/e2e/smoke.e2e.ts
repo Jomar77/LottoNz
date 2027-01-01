@@ -36,7 +36,7 @@ async function open(page: Page) {
 test('Bell Curve generates a ticket without the API', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
 });
 
 test('Strategies sends a 2-of-5 subset to a healthy API', async ({ page }) => {
@@ -47,7 +47,7 @@ test('Strategies sends a 2-of-5 subset to a healthy API', async ({ page }) => {
   });
   await open(page);
   await page.getByRole('button', { name: 'Strategies', exact: true }).click();
-  await page.getByRole('button', { name: /Sleeping Giants/ }).click();
+  await page.getByRole('button', { name: /Least drawn/ }).click();
   await expect(page.getByText('2 strategies selected')).toBeVisible();
 
   await page.getByRole('button', { name: 'Generate 2 Tickets' }).click();
@@ -62,7 +62,7 @@ test('Strategies falls back to local tickets when the API returns 500', async ({
   await page.getByRole('button', { name: 'Strategies', exact: true }).click();
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.getByText('Offline mode: showing locally generated numbers.')).toBeVisible();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
 });
 
 // WCAG 2.1 AA, failing only on serious or critical issues (issue #65).
@@ -79,12 +79,12 @@ test('both tabs have no serious accessibility issues', async ({ page }) => {
   await page.route(API, route => route.fulfill({ json: weightedDoc(['burst_volatility']) }));
   await open(page);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 
   await page.getByRole('button', { name: 'Strategies', exact: true }).click();
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 });
 

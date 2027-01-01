@@ -27,7 +27,7 @@ export function Generator({ gen, count, data, loading }: {
     <section aria-labelledby="generator-title" className="bg-white rounded-2xl shadow-2xl overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-200 flex flex-wrap items-center gap-3">
         <Settings className="w-5 h-5 text-highlight-blue" />
-        <h2 id="generator-title" className="text-lg font-semibold text-gray-800">Lucky Tickets</h2>
+        <h2 id="generator-title" className="text-lg font-semibold text-gray-800">Ticket generator</h2>
         <div role="group" aria-label="Generation engine" className="sm:ml-auto flex bg-gray-100 rounded-lg p-1 gap-1">
           <button
             onClick={() => setEngine('gaussian')}
@@ -166,7 +166,7 @@ export function Generator({ gen, count, data, loading }: {
               <Shuffle className="w-4 h-4 text-gray-500" />
             )}
             <p className="text-xs font-semibold text-gray-500 text-center uppercase tracking-wider">
-              {generatedList.length > 1 ? `${generatedList.length} Tickets` : 'Your Lucky Numbers'}
+              {generatedList.length > 1 ? `${generatedList.length} Tickets` : 'Your ticket'}
             </p>
           </div>
 
@@ -195,7 +195,7 @@ export function Generator({ gen, count, data, loading }: {
                 {liveMeta[ticketIdx] && (
                   <div className="flex items-center gap-1.5 mt-1.5 pl-7.5 ml-5">
                     <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-                      {liveMeta[ticketIdx]!.strategy.replace(/_/g, ' ')}
+                      {liveMeta[ticketIdx]!.strategy}
                     </span>
                     {!liveMeta[ticketIdx]!.constraintSatisfied && (
                       <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700">
@@ -219,7 +219,7 @@ export function Generator({ gen, count, data, loading }: {
                   Ticket {ticketIdx + 1}
                   {liveMeta[ticketIdx] && (
                     <span className="ml-2 normal-case text-gray-500 font-medium">
-                      — {liveMeta[ticketIdx]!.strategy.replace(/_/g, ' ')}
+                      — {liveMeta[ticketIdx]!.strategy}
                       {!liveMeta[ticketIdx]!.constraintSatisfied && (
                         <span className="ml-1 text-amber-700">⚠ unmet constraints</span>
                       )}

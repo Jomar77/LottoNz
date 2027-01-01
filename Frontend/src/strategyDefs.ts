@@ -14,32 +14,32 @@ export interface StrategyDef {
 // adding/removing a PredictionStrategy forces a compile error here.
 export const STRATEGY_COPY: Record<PredictionStrategy, Omit<StrategyDef, 'id'>> = {
   burst_volatility: {
-    name: 'Hot Bursts',
-    desc: 'Numbers with big swings in appearance rate — quiet for stretches, then a burst of frequent hits.',
+    name: 'Streaky',
+    desc: 'Numbers that come up often in some stretches and rarely in others.',
     color: '#fe8302',
     Icon: Flame,
   },
   mean_reversion: {
-    name: 'Sleeping Giants',
-    desc: 'The coldest numbers — furthest below their long-run average appearance rate.',
+    name: 'Least drawn',
+    desc: 'Starts from the numbers drawn the fewest times.',
     color: '#329c52',
     Icon: RotateCcw,
   },
   momentum_carry: {
-    name: 'Recent Momentum',
-    desc: 'The most frequent numbers over the last 30 draws.',
+    name: 'Most drawn lately',
+    desc: 'Starts from the numbers drawn most often in the last 30 draws.',
     color: '#0190d6',
     Icon: Zap,
   },
   balanced_hybrid: {
-    name: 'Balanced Mix',
-    desc: 'A seeded blend of hot, cold, and neutral numbers in one ticket.',
+    name: 'Even mix',
+    desc: 'Some often drawn, some rarely drawn and some in between.',
     color: '#9785b8',
     Icon: Atom,
   },
   lean_bias: {
-    name: 'Side Lean',
-    desc: 'Favors whichever half of the range (1-20 or 21-40) has dominated the past year.',
+    name: 'Low or high half',
+    desc: 'Numbers from whichever half (1-20 or 21-40) was drawn more in the last 30 draws.',
     color: '#6b7280',
     Icon: MoveHorizontal,
   },
