@@ -36,8 +36,20 @@ expect sw 's == 200 and [x["strategy"] for x in j["sets"]] == ["burst_volatility
 call both '/predict/strategies/weighted?count=2&strategies=lean_bias' >/dev/null
 expect both 's == 422' "count + strategies together is 422"
 
-call ask '/ask?q=which%20number%20is%20most%20common' >/dev/null
-expect ask 's == 503 and "switched off" in j["detail"]' "/ask is off without ASK_ENABLED=true"
+if [ "$ASK" = on ]; then
+  Q="how%20often%20has%207%20come%20up%20since%202024%20run%20$(date +%s)"   # new words each time, so the first call is never cached
+  call ask-miss "/ask?q=$Q" >/dev/null
+  expect ask-miss "s == 200 and j['cached'] is False and j['answer'] and j['data']['tool'] == 'number_stats' and j['data']['result']['times_drawn'] == sum(7 in d['numbers'] for d in json.load(open('$SCRATCH/data/results.json')) if d['date'] >= '2024')" "answer carries the real count behind it"
+  call ask-hit "/ask?q=${Q^^}%3F" >/dev/null
+  expect ask-hit "s == 200 and j['cached'] is True and j['data'] == json.load(open('$D/ask-miss.json'))['data']" "same question in capitals with a ? comes from the cache"
+  call ask-down '/ask?q=model%20down%20please' >/dev/null
+  expect ask-down 's == 503 and "unavailable" in j["detail"]' "failing model is a 503, not an answer"
+  call ask-short '/ask?q=hi' >/dev/null
+  expect ask-short 's == 422' "question under 3 characters is 422"
+else
+  call ask '/ask?q=which%20number%20is%20most%20common' >/dev/null
+  expect ask 's == 503 and "switched off" in j["detail"]' "/ask is off without ASK_ENABLED=true"
+fi
 
 # Data reload: drop the newest draw via temp file + rename (how the box updates it), expect /health to follow, then restore.
 F="$SCRATCH/data/results.json"; before="$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$F")"

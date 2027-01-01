@@ -31,11 +31,11 @@ describe('index.html — static #seo-fallback content', () => {
 
   it('names all five strategies', () => {
     for (const name of [
-      'Hot Bursts',
-      'Sleeping Giants',
-      'Recent Momentum',
-      'Balanced Mix',
-      'Side Lean',
+      'Streaky',
+      'Least drawn',
+      'Most drawn lately',
+      'Even mix',
+      'Low or high half',
     ]) {
       expect(indexHtml).toContain(name);
     }

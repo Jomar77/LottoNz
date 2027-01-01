@@ -10,6 +10,7 @@ import type { LotteryResult, PredictionsWeightedDocument } from './types';
 vi.mock('./dataService', () => ({
   fetchLotteryData: vi.fn(),
   fetchStrategiesWeighted: vi.fn(),
+  askQuestion: vi.fn(),
 }));
 
 function makeDraws(count: number): LotteryResult[] {
@@ -164,7 +165,7 @@ describe('stale-results indicator', () => {
   it('appears when request settings change after generating, and clears on regenerate', async () => {
     await renderOnStrategiesTab();
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
-    await screen.findByText('Your Lucky Numbers');
+    await screen.findByText('Your ticket');
     expect(screen.queryByText(/settings changed/i)).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/history from/i), {
@@ -181,9 +182,9 @@ describe('stale-results indicator', () => {
   it('appears when the strategy selection changes after generating', async () => {
     await renderOnStrategiesTab();
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
-    await screen.findByText('Your Lucky Numbers');
+    await screen.findByText('Your ticket');
 
-    fireEvent.click(screen.getByRole('button', { name: /sleeping giants/i }));
+    fireEvent.click(screen.getByRole('button', { name: /least drawn/i }));
     expect(screen.getByText(/settings changed/i)).toBeInTheDocument();
   });
 });
@@ -195,7 +196,7 @@ describe('offline fallback (S6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
 
     expect(await screen.findByText(/offline mode: showing locally generated numbers/i)).toBeInTheDocument();
-    expect(screen.getByText('Your Lucky Numbers')).toBeInTheDocument();
+    expect(screen.getByText('Your ticket')).toBeInTheDocument();
     expect(screen.queryByText(/could not reach/i)).not.toBeInTheDocument();
   });
 
@@ -243,9 +244,58 @@ describe('accessible toggles', () => {
 
   it('marks selected strategies as pressed', async () => {
     await renderOnStrategiesTab();
-    const giants = screen.getByRole('button', { name: /Sleeping Giants/ });
-    expect(giants).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(giants);
-    expect(giants).toHaveAttribute('aria-pressed', 'true');
+    const leastDrawn = screen.getByRole('button', { name: /Least drawn/ });
+    expect(leastDrawn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(leastDrawn);
+    expect(leastDrawn).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('ticket generator layout (#159)', () => {
+  it.each(['Bell Curve', 'Strategies'])('%s: settings, button, tickets, then the number checker', async engine => {
+    render(<App />);
+    await screen.findByText('Latest Result');
+    fireEvent.click(screen.getByRole('button', { name: engine }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    const tickets = await screen.findByText('Your ticket');
+    const inOrder = [
+      screen.getByRole('group', { name: 'Generation engine' }),
+      screen.getByRole('button', { name: 'Tight' }),
+      screen.getByRole('button', { name: 'Generate' }),
+      tickets,
+      screen.getByLabelText('Six numbers to check'),
+    ];
+    for (let i = 1; i < inOrder.length; i++) {
+      expect(inOrder[i - 1].compareDocumentPosition(inOrder[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+});
+
+describe('plain names (#160)', () => {
+  it('leads with asking when the ask box is on', async () => {
+    vi.stubEnv('VITE_ASK_ENABLED', 'true');
+    vi.resetModules();
+    const { default: AppWithAsk } = await import('./App');
+    vi.unstubAllEnvs();
+    const { fetchLotteryData: load } = await import('./dataService');
+    vi.mocked(load).mockResolvedValue(DRAWS);
+    render(<AppWithAsk />);
+    await screen.findByText('Latest Result');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ask the draws');
+  });
+
+  it('labels tickets with the strategy name people ticked', async () => {
+    await renderOnStrategiesTab();
+    expect(screen.getByRole('heading', { name: 'Ticket generator' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await screen.findByText('Your ticket');
+    expect(screen.queryByText(/burst volatility/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Streaky/)).toHaveLength(3);   // the checklist, the desktop row and the phone card
+  });
+
+  it('never calls a number or ticket lucky or smart', async () => {
+    const { container } = render(<App />);
+    await screen.findByText('Latest Result');
+    expect(container.textContent).not.toMatch(/lucky|smart|hot |cold/i);
   });
 });

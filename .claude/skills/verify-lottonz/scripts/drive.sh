@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Drive browser features against the current run. Evidence -> $RUN/<feature>/.
 # Usage: drive.sh <feature> [<feature> ...]
-#   features: latest-result bell-curve strategies strategies-offline manual-check
+#   features: ask ask-down ask-off latest-result bell-curve strategies strategies-offline manual-check
 # VERIFY_BROWSER=local uses Frontend/node_modules playwright + an installed Chromium
-# (npx playwright install chromium); default runs Chromium in the Playwright Docker image.
+# (npx playwright install chromium, or VERIFY_CHROMIUM=<path to any Chrome/Chromium>); default runs Chromium in the Playwright Docker image.
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 load_run

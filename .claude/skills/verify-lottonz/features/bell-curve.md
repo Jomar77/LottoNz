@@ -12,7 +12,7 @@ The default engine. The visitor picks how many tickets they want (1-20) and the 
 ## How to get to it (user POV)
 
 - Open the site; `Bell Curve` is pressed by default in the `Generation engine` group.
-- Desktop: the `+` / `−` buttons or the number box in the left card. Phone: `Edit`, then the picker.
+- Desktop: the `+` / `−` buttons or the number box in the generator card. Phone: `Edit`, then the picker.
 
 ## Driving it with drive.sh
 
@@ -28,5 +28,5 @@ Preconditions:
 ## Gotchas
 
 - The desktop counter is hidden below 1024 px; at phone width only `Edit number of tickets` changes the count.
-- With one ticket the label reads `Your Lucky Numbers`, not `1 Tickets`.
+- With one ticket the label reads `Your ticket`, not `1 Tickets`.
 - No network call happens here; a broken API does not affect this feature.

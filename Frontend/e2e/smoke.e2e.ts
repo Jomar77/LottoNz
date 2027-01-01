@@ -36,7 +36,7 @@ async function open(page: Page) {
 test('Bell Curve generates a ticket without the API', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
 });
 
 test('Strategies sends a 2-of-5 subset to a healthy API', async ({ page }) => {
@@ -47,7 +47,7 @@ test('Strategies sends a 2-of-5 subset to a healthy API', async ({ page }) => {
   });
   await open(page);
   await page.getByRole('button', { name: 'Strategies', exact: true }).click();
-  await page.getByRole('button', { name: /Sleeping Giants/ }).click();
+  await page.getByRole('button', { name: /Least drawn/ }).click();
   await expect(page.getByText('2 strategies selected')).toBeVisible();
 
   await page.getByRole('button', { name: 'Generate 2 Tickets' }).click();
@@ -62,7 +62,7 @@ test('Strategies falls back to local tickets when the API returns 500', async ({
   await page.getByRole('button', { name: 'Strategies', exact: true }).click();
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(page.getByText('Offline mode: showing locally generated numbers.')).toBeVisible();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
 });
 
 // WCAG 2.1 AA, failing only on serious or critical issues (issue #65).
@@ -79,12 +79,12 @@ test('both tabs have no serious accessibility issues', async ({ page }) => {
   await page.route(API, route => route.fulfill({ json: weightedDoc(['burst_volatility']) }));
   await open(page);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 
   await page.getByRole('button', { name: 'Strategies', exact: true }).click();
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
+  await expect(page.getByText('Your ticket')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 });
 
@@ -99,4 +99,44 @@ test('every preference button fits on a phone screen', async ({ page }) => {
       expect(box.x + box.width, `${tab}: ${name}`).toBeLessThanOrEqual(390);
     }
   }
+});
+
+test('the latest result fits one row on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  const balls = page.getByRole('heading', { name: 'Latest Result' }).locator('xpath=../..').locator('.rounded-full');
+  const tops = await balls.evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+  expect(tops).toHaveLength(7);
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('keyboard order follows the screen from top to bottom', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    for (const tab of ['Bell Curve', 'Strategies']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      const jumpsUp = await page.locator('button:visible, input:visible, a:visible').evaluateAll(els =>
+        els.filter((el, i) => i > 0 && el.getBoundingClientRect().bottom <= els[i - 1].getBoundingClientRect().top)
+          .map(el => el.textContent || el.getAttribute('aria-label')));
+      expect(jumpsUp, `${width}px, ${tab}`).toEqual([]);
+    }
+  }
+});
+
+test('footer text and selected buttons use solid, readable colours', async ({ page }) => {
+  await open(page);
+  // Axe can't measure text on the page gradient, so the footer needs its own solid background.
+  await expect(page.locator('footer')).toHaveCSS('background-color', 'rgb(60, 45, 102)');
+  for (const tab of ['Bell Curve', 'Strategies']) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    await page.mouse.move(0, 0);
+    const toggles = page.locator('[role=group] button[aria-pressed=true]');
+    await expect(toggles).toHaveCount(4);
+    for (const button of await toggles.all()) await expect(button).toHaveCSS('background-color', 'rgb(60, 45, 102)');
+  }
+  const ticks = page.locator('button[aria-pressed=true] > span[aria-hidden=true]');
+  await page.getByRole('button', { name: /Least drawn/ }).click();
+  await expect(ticks).toHaveCount(2);
+  for (const tick of await ticks.all()) await expect(tick).toHaveCSS('background-color', 'rgb(60, 45, 102)');
 });

@@ -25,4 +25,7 @@ acao="$(curl -s -o /dev/null -D - -H "Origin: $WEB_URL" "$API_URL/health" | tr -
 [ -n "${WEB_PID:-}" ] && kill -0 "$WEB_PID" 2>/dev/null && ok "vite preview pid ${WEB_PID:-} alive" || bad "vite preview pid ${WEB_PID:-none} gone"
 curl -sf "$WEB_URL/" | grep -q '<title>[^<]*LottoNz' && ok "$WEB_URL serves the LottoNz page" || bad "$WEB_URL does not serve LottoNz"
 grep -rqF "$API_URL" "$SCRATCH/dist/assets" && ok "built bundle calls $API_URL" || bad "built bundle does not reference $API_URL"
+curl -sf "$LLM_URL/" | grep -q verify-lottonz && ok "stub model answers at $LLM_URL" || bad "no stub model at $LLM_URL"
+shown=off; grep -rqF 'Ask the draws' "$SCRATCH/dist/assets" && shown=on
+[ "$shown" = "$ASK" ] && ok "Ask box is $shown in the bundle, as launched" || bad "Ask box is $shown in the bundle, launched with ask $ASK"
 exit $fail

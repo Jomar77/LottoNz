@@ -351,3 +351,21 @@ export function getDataFreshness(latestDateIso: string, now: Date = new Date()):
 /** An ISO draw date the way people here write it: 2 Dec 2026. */
 export const nzDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/**
+ * The fewest and most times one main number is normally drawn by luck alone: the middle 95%
+ * of a binomial count, at 6 of 40 balls a draw. Too narrow for the top or bottom of a ranking.
+ */
+export function luckRange(draws: number): [number, number] {
+  const p = 6 / 40;
+  // ponytail: (1 - p) ** draws underflows past about 4,500 draws; at two a week that's decades away
+  let chance = (1 - p) ** draws;
+  let total = chance;
+  let low = -1;
+  for (let k = 0; ; k++) {
+    if (low < 0 && total >= 0.025) low = k;
+    if (total >= 0.975 || !(k < draws)) return [low, k];
+    chance *= ((draws - k) / (k + 1)) * (p / (1 - p));
+    total += chance;
+  }
+}

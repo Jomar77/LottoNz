@@ -309,6 +309,7 @@ def test_scraper_skips_refresh_when_spreadsheet_unchanged(tmp_path, monkeypatch)
     scraper.fetch_page = lambda url: True
     scraper.find_and_click_draw_results_link = lambda: True
     scraper.wait_for_download = lambda: str(downloaded)
+    scraper.add_recent_draws = lambda: True  # covered in test_recent_draws.py
     scraper.move_and_convert_file = MagicMock()
     scraper.git_commit_and_push = MagicMock()
 
@@ -369,6 +370,7 @@ def test_failed_refresh_is_undone_so_the_next_run_retries(tmp_path, monkeypatch)
     scraper.fetch_page = lambda url: True
     scraper.find_and_click_draw_results_link = lambda: True
     scraper.wait_for_download = lambda: str(downloaded)
+    scraper.add_recent_draws = lambda: True  # covered in test_recent_draws.py
 
     def failing_refresh(path):
         excel.write_bytes(Path(path).read_bytes())  # moved into place, then refresh fails
