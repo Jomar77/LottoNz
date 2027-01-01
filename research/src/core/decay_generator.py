@@ -32,7 +32,7 @@ temporal
 Algorithm (both modes)
     40 virtual sources (one per ball 1-40). Sample tau_n ~ Exp(lambda_n)
     per source; the 6 smallest tau are the drawn numbers. Powerball uses a
-    separate 10-source chamber. Equivalent to weighted-sampling-without-
+    separate PB_COUNT-source chamber. Equivalent to weighted-sampling-without-
     replacement with weights proportional to lambda_n.
 """
 
@@ -53,6 +53,7 @@ SCRIPT_DIR     = Path(__file__).resolve().parent
 REPO_ROOT      = SCRIPT_DIR.parents[2]
 DATA_PATH      = REPO_ROOT / "Frontend" / "public" / "results.json"
 POWERBALL_EPOCH = date(2001, 2, 17)   # first NZ Powerball draw
+PB_COUNT = 14  # Powerballs since the 16 Sep 2026 draw (10 before)
 
 
 # ---------------------------------------------------------------------------
@@ -72,16 +73,16 @@ def load_data(path: Path) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 def derive_lambdas_classic(draws: list[dict]):
-    """Return (lam_main[40], lam_pb[10], counts_main[40], counts_pb[10])."""
+    """Return (lam_main[40], lam_pb[PB_COUNT], counts_main[40], counts_pb[PB_COUNT])."""
     n = len(draws)
     counts_main = np.zeros(40, dtype=int)
-    counts_pb   = np.zeros(10, dtype=int)
+    counts_pb   = np.zeros(PB_COUNT, dtype=int)
     for d in draws:
         for num in d["numbers"]:
             counts_main[int(num) - 1] += 1
         counts_pb[int(d["powerball"]) - 1] += 1
     lam_main = (counts_main + 1) / (n * 6 + 40)
-    lam_pb   = (counts_pb   + 1) / (n     + 10)
+    lam_pb   = (counts_pb   + 1) / (n     + PB_COUNT)
     return lam_main, lam_pb, counts_main, counts_pb
 
 
@@ -92,7 +93,7 @@ def _parse_date(s: str) -> date:
 def derive_lambdas_temporal(draws: list[dict], half_life_weeks: float,
                              reference_date: date | None = None):
     """
-    Return (lam_main[40], lam_pb[10], activity_main[40], activity_pb[10], ref_date).
+    Return (lam_main[40], lam_pb[PB_COUNT], activity_main[40], activity_pb[PB_COUNT], ref_date).
 
     Activity decays continuously from each appearance date to reference_date.
     Normalised so lam sums to 1.0 across each pool.
@@ -104,7 +105,7 @@ def derive_lambdas_temporal(draws: list[dict], half_life_weeks: float,
     epsilon       = 1e-3   # baseline so every ball is reachable
 
     activity_main = np.full(40, epsilon)
-    activity_pb   = np.full(10, epsilon)
+    activity_pb   = np.full(PB_COUNT, epsilon)
 
     for d in draws:
         weeks_ago    = (reference_date - _parse_date(d["date"])).days / 7.0
@@ -286,7 +287,7 @@ def print_rates_classic(lam_main, lam_pb, counts_main, counts_pb, n_draws):
         print(f"  {i+1:>4}  {counts_main[i]:>6}  {raw:>9.5f}  {lam_main[i]:>12.5f}  {sign}{abs(d):.5f}")
     print(f"\n  {'PB':>4}  {'Count':>6}  {'lam(smooth)':>12}")
     print(f"  {'-'*4}  {'-'*6}  {'-'*12}")
-    for i in range(10):
+    for i in range(PB_COUNT):
         print(f"  {i+1:>4}  {counts_pb[i]:>6}  {lam_pb[i]:>12.5f}")
     print()
 
@@ -306,7 +307,7 @@ def print_rates_temporal(lam_main, lam_pb, act_main, act_pb, half_life, ref_date
         print(f"  {i+1:>4}  {act_main[i]:>10.4f}  {lam_main[i]:>10.5f}  {sign}{abs(d):.5f}")
     print(f"\n  {'PB':>4}  {'Activity':>10}  {'Lambda':>10}")
     print(f"  {'-'*4}  {'-'*10}  {'-'*10}")
-    for i in range(10):
+    for i in range(PB_COUNT):
         print(f"  {i+1:>4}  {act_pb[i]:>10.4f}  {lam_pb[i]:>10.5f}")
     print()
 
