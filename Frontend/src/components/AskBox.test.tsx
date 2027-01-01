@@ -39,7 +39,7 @@ describe('AskBox', () => {
     expect(screen.getByText(/last drawn 30 dec 2026, 0 draws ago/i)).toBeInTheDocument();
   });
 
-  it('keeps earlier questions and answers on the page, newest last', async () => {
+  it('keeps earlier questions and answers on the page, newest first', async () => {
     const ask = vi.fn(async (q: string): Promise<AskResult> => ({ ok: true, answer: `answer to ${q}`, cached: true, data: null }));
     render(<AskBox ask={ask} />);
     await askAbout('first question');
@@ -49,7 +49,23 @@ describe('AskBox', () => {
     await screen.findByText('answer to second question');
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent('first question');
+    expect(items[0]).toHaveTextContent('second question');
+    expect(items[1]).toHaveTextContent('first question');
+  });
+
+  it('puts the loading state, errors and the newest answer straight after the input', async () => {
+    let resolve!: (r: AskResult) => void;
+    const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
+    render(<AskBox ask={ask} />);
+    const next = () => screen.getByLabelText(/your question/i).closest('form')!.nextElementSibling;
+    await askAbout('first question');
+    expect(next()).toBe(screen.getByRole('status'));
+    resolve({ ok: false, kind: 'busy', message: 'Busy right now.' });
+    await waitFor(() => expect(next()).toBe(screen.getByRole('alert')));
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    resolve({ ok: true, answer: 'one', cached: true, data: null });
+    await screen.findByText('one');
+    expect(next()).toContainElement(screen.getByText('one'));
   });
 
   const ranked = (draws_in_window: number, times_drawn: number) => vi.fn(async (): Promise<AskResult> => ({
