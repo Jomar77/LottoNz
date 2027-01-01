@@ -224,8 +224,12 @@ class MyLottoScraper:
                 current_files = set(glob.glob(str(DOWNLOADS_DIR / "*.xlsx")))
                 new_files = current_files - before_files
                 
-                # Filter out .part files (incomplete downloads)
-                complete_files = [f for f in new_files if not f.endswith('.part')]
+                # Firefox creates an empty placeholder under the final name while the
+                # bytes go to <name>.part, so wait until the .part is gone and the file has data.
+                complete_files = [
+                    f for f in new_files
+                    if not os.path.exists(f + '.part') and os.path.getsize(f) > 0
+                ]
                 
                 if complete_files:
                     downloaded_file = complete_files[0]

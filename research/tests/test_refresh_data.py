@@ -316,3 +316,33 @@ def test_scraper_skips_refresh_when_spreadsheet_unchanged(tmp_path, monkeypatch)
     scraper.move_and_convert_file.assert_not_called()
     scraper.git_commit_and_push.assert_not_called()
     assert not downloaded.exists()
+
+
+def test_scraper_waits_past_firefox_empty_placeholder(tmp_path, monkeypatch):
+    """Firefox first writes an empty <name>.xlsx beside <name>.xlsx.part; that isn't the download."""
+    import sys
+
+    scraper_dir = str(Path(__file__).resolve().parents[1] / "src" / "scrapers")
+    if scraper_dir not in sys.path:
+        sys.path.insert(0, scraper_dir)
+    import mylotto_scraper
+
+    monkeypatch.setattr(mylotto_scraper, "DOWNLOADS_DIR", tmp_path)
+    final = tmp_path / "draws.xlsx"
+    part = tmp_path / "draws.xlsx.part"
+    calls = {"n": 0}
+
+    def fake_sleep(_):
+        calls["n"] += 1
+        if calls["n"] == 1:  # download starts: empty placeholder + .part
+            final.write_bytes(b"")
+            part.write_bytes(b"partial")
+        elif calls["n"] == 2:  # download finishes
+            part.unlink()
+            final.write_bytes(b"spreadsheet bytes")
+
+    monkeypatch.setattr(mylotto_scraper.time, "sleep", fake_sleep)
+    scraper = mylotto_scraper.MyLottoScraper.__new__(mylotto_scraper.MyLottoScraper)
+
+    assert scraper.wait_for_download() == str(final)
+    assert calls["n"] == 2
