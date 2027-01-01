@@ -87,3 +87,16 @@ test('both tabs have no serious accessibility issues', async ({ page }) => {
   await expect(page.getByText('Your Lucky Numbers')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
 });
+
+test('every preference button fits on a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  for (const tab of ['Bell Curve', 'Strategies']) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    for (const name of ['Tight', 'Wide', 'Mixed', 'Left', 'Middle', 'Right', 'Yes', 'No']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.x, `${tab}: ${name}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${tab}: ${name}`).toBeLessThanOrEqual(390);
+    }
+  }
+});

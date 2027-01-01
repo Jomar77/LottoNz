@@ -36,10 +36,10 @@ function App() {
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold text-white mb-2 flex items-center justify-center gap-3">
-            <Sparkles className="w-12 h-12 text-base/60" />
+          <h1 className="text-3xl sm:text-5xl font-bold text-white mb-2 flex items-center justify-center gap-3">
+            <Sparkles aria-hidden="true" className="hidden sm:block w-12 h-12 text-white/40" />
             LottoNz Smart Picker
-            <Sparkles className="w-12 h-12 text-highlight-blue/60" />
+            <Sparkles aria-hidden="true" className="hidden sm:block w-12 h-12 text-white/40" />
           </h1>
           <p className="text-white text-lg">
             {ASK_ENABLED ? 'Ask about any past draw, or pick numbers weighted by history' : 'Weighted number generation based on historical data'}
@@ -64,7 +64,7 @@ function App() {
               <div className="bg-white rounded-2xl shadow-2xl overflow-y-auto lg:h-full flex flex-col">
 
                 {/* Engine header with segmented toggle */}
-                <div className="px-6 py-4 border-b border-gray-200 flex items-center gap-3 shrink-0">
+                <div className="px-6 py-4 border-b border-gray-200 flex flex-wrap items-center gap-3 shrink-0">
                   <Settings className="w-5 h-5 text-highlight-blue" />
                   <span className="font-semibold text-gray-700">Generation Engine</span>
                   <div role="group" aria-label="Generation engine" className="ml-auto flex bg-gray-100 rounded-lg p-1 gap-1">
