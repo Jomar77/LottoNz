@@ -48,6 +48,18 @@ describe('AskBox', () => {
     expect(items[0]).toHaveTextContent('first question');
   });
 
+  it('draws no numbers for a date window with no draws', async () => {
+    const ask = vi.fn(async (): Promise<AskResult> => ({
+      ok: true, answer: 'There were no draws then.', cached: false,
+      data: { tool: 'number_stats', result: { number: 7, draws_in_window: 0, times_drawn: 0, expected_if_random: 0,
+        last_drawn: null, draws_since_last: null, window: ['NaT', 'NaT'] } },
+    }));
+    render(<AskBox ask={ask} />);
+    await askAbout('how often has 7 come up in 2027?');
+    await screen.findByText('There were no draws then.');
+    expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+  });
+
   it('shows a loading state while waiting', async () => {
     let resolve!: (r: AskResult) => void;
     const ask = vi.fn(() => new Promise<AskResult>(r => { resolve = r; }));
@@ -82,6 +94,7 @@ describe('AskBox', () => {
     await userEvent.click(screen.getByRole('button', { name: 'What was the latest draw?' }));
     expect(ask).toHaveBeenCalledWith('What was the latest draw?', expect.anything());
     expect(await screen.findByText('It was 1, 2, 3.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/your question/i)).toHaveValue('');
   });
 
   it('does not send questions shorter than three characters', async () => {

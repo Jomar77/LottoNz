@@ -4,8 +4,8 @@ const Ball = ({ n, powerball = false }: { n: number; powerball?: boolean }) => (
   <span
     className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tabular-nums shadow-xs ${
       powerball ? 'bg-accent text-gray-900 border-2 border-white' : 'bg-base text-white'}`}
-    aria-label={powerball ? `Powerball ${n}` : String(n)}
   >
+    {powerball && <span className="sr-only">Powerball </span>}
     {n}
   </span>
 );
@@ -31,6 +31,7 @@ export function AskAnswerData({ data }: { data: AskData }) {
       );
     case 'number_stats': {
       const r = data.result;
+      if (r.draws_in_window === 0) return null;   // empty window: the API sends NaT dates
       return (
         <div className={`${box} flex items-center gap-4`}>
           <Ball n={r.number} />
@@ -47,7 +48,7 @@ export function AskAnswerData({ data }: { data: AskData }) {
     case 'top_numbers':
       return (
         <div className={box}>
-          <p className="mb-2 text-gray-500">{data.result.order === 'most' ? 'Most' : 'Least'} drawn in {data.result.draws_in_window} draws</p>
+          <p className="mb-2 text-gray-500">{data.result.order === 'least' ? 'Least' : 'Most'} drawn in {data.result.draws_in_window} draws</p>
           <div className="flex gap-3 flex-wrap">
             {data.result.numbers.map(x => (
               <div key={x.number} className="flex flex-col items-center gap-1">

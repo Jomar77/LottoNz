@@ -101,7 +101,7 @@ const ASK_LISTS: Record<AskData['tool'], string | null> = {
 /** Keep `data` only if it's a tool the page knows, with the list it draws from. */
 function askData(raw: unknown): AskData | null {
   const d = raw as { tool?: unknown; result?: Record<string, unknown> } | null;
-  if (!d || typeof d.tool !== 'string' || !(d.tool in ASK_LISTS) || typeof d.result !== 'object' || !d.result) return null;
+  if (!d || typeof d.tool !== 'string' || !Object.prototype.hasOwnProperty.call(ASK_LISTS, d.tool) || typeof d.result !== 'object' || !d.result) return null;
   const list = ASK_LISTS[d.tool as AskData['tool']];
   return list === null || Array.isArray(d.result[list]) ? (d as AskData) : null;
 }
