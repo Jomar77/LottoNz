@@ -30,6 +30,7 @@ function luckNote(times: number, draws: number): string {
 function numbersBehind(data: AskData): { lead: ReactNode; detail?: ReactNode } | null {
   switch (data.tool) {
     case 'latest_draws':
+      if (data.result.draws.length === 0) return null;
       return {
         lead: (
           <div className="flex flex-col gap-3">
