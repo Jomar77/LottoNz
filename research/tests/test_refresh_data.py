@@ -263,3 +263,56 @@ def test_scraper_commits_the_results_file_that_exists_on_linux():
 
     assert mylotto_scraper.RESULTS_JSON.exists()
     assert "Frontend/public/results.json" in added
+
+
+def test_scraper_commits_every_file_the_refresh_rewrites():
+    """A daily run must leave the clone clean, or the next `git pull --rebase` fails."""
+    import sys
+
+    scraper_dir = str(Path(__file__).resolve().parents[1] / "src" / "scrapers")
+    if scraper_dir not in sys.path:
+        sys.path.insert(0, scraper_dir)
+    import mylotto_scraper
+
+    added: list[str] = []
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == ["git", "add"]:
+            added.append(cmd[2])
+        return MagicMock(returncode=0, stdout=" M Frontend/public/results.json\n", stderr="")
+
+    with patch("subprocess.run", side_effect=fake_run), patch("time.sleep"), patch("os.chdir"):
+        scraper = mylotto_scraper.MyLottoScraper.__new__(mylotto_scraper.MyLottoScraper)
+        scraper.git_commit_and_push()
+
+    assert {"Frontend/public/predictions.json", "Frontend/public/sitemap.xml"} <= set(added)
+
+
+def test_scraper_skips_refresh_when_spreadsheet_unchanged(tmp_path, monkeypatch):
+    """MyLotto's file changes monthly; identical downloads must not refresh or commit."""
+    import sys
+
+    scraper_dir = str(Path(__file__).resolve().parents[1] / "src" / "scrapers")
+    if scraper_dir not in sys.path:
+        sys.path.insert(0, scraper_dir)
+    import mylotto_scraper
+
+    current = tmp_path / "december.xlsx"
+    current.write_bytes(b"same bytes")
+    downloaded = tmp_path / "download.xlsx"
+    downloaded.write_bytes(b"same bytes")
+    monkeypatch.setattr(mylotto_scraper, "EXCEL_FILE", current)
+
+    scraper = mylotto_scraper.MyLottoScraper.__new__(mylotto_scraper.MyLottoScraper)
+    scraper.driver = None
+    scraper.setup_driver = lambda: True
+    scraper.fetch_page = lambda url: True
+    scraper.find_and_click_draw_results_link = lambda: True
+    scraper.wait_for_download = lambda: str(downloaded)
+    scraper.move_and_convert_file = MagicMock()
+    scraper.git_commit_and_push = MagicMock()
+
+    assert scraper.scrape() is True
+    scraper.move_and_convert_file.assert_not_called()
+    scraper.git_commit_and_push.assert_not_called()
+    assert not downloaded.exists()
